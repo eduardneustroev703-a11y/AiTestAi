@@ -70,19 +70,73 @@ function setAttachment(file) {
   remove.addEventListener("click", () => { attached = null; $("#file").value = ""; setAttachment(null); });
   el.replaceChildren(name, remove);
 }
+async function imageToDataUrl(file) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close?.();
+  return canvas.toDataURL("image/jpeg", 0.78);
+}
+async function extractVideoFrames(file) {
+  const url = URL.createObjectURL(file), video = document.createElement("video");
+  video.preload = "metadata"; video.muted = true; video.playsInline = true; video.src = url;
+  try {
+    await new Promise((resolve, reject) => {
+      video.onloadedmetadata = resolve; video.onerror = () => reject(new Error("Браузер не смог открыть это видео."));
+      setTimeout(() => reject(new Error("Видео слишком долго открывается.")), 15000);
+    });
+    const duration = Number.isFinite(video.duration) ? video.duration : 0;
+    if (!duration) throw new Error("Не удалось определить длительность видео.");
+    const times = [...new Set([Math.min(.1,duration/2), duration*.5, Math.max(0,duration-.15)])];
+    const frames = [];
+    for (const time of times) {
+      await new Promise((resolve, reject) => {
+        const done = () => { video.removeEventListener("seeked", done); resolve(); };
+        video.addEventListener("seeked", done, { once:true });
+        video.currentTime = time;
+        setTimeout(() => reject(new Error("Не удалось прочитать кадр видео.")), 10000);
+      });
+      const scale = Math.min(1, 1024 / Math.max(video.videoWidth, video.videoHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+      canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+      canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+      frames.push(canvas.toDataURL("image/jpeg", .72));
+    }
+    return frames;
+  } finally { URL.revokeObjectURL(url); video.removeAttribute("src"); video.load(); }
+}
 $("#file").addEventListener("change", async e => {
   const file = e.target.files && e.target.files[0]; if (!file) return;
-  if (file.size > 500000) { toast("Файл слишком большой. Максимум 500 КБ."); e.target.value = ""; return; }
-  try { attached = { name: file.name, content: await file.text() }; setAttachment(attached); }
-  catch { toast("Не удалось прочитать файл."); e.target.value = ""; }
+  const isImage = file.type.startsWith("image/");
+  const isVideo = file.type.startsWith("video/");
+  try {
+    if (isImage) {
+      if (file.size > 15 * 1024 * 1024) throw new Error("Фото должно быть меньше 15 МБ.");
+      attached = { name:file.name, images:[await imageToDataUrl(file)] };
+    } else if (isVideo) {
+      if (file.size > 30 * 1024 * 1024) throw new Error("Видео должно быть меньше 30 МБ.");
+      toast("Подготавливаю кадры видео…");
+      attached = { name:file.name, images:await extractVideoFrames(file) };
+    } else {
+      if (file.size > 500000) throw new Error("Текстовый файл должен быть меньше 500 КБ.");
+      attached = { name:file.name, content:await file.text() };
+    }
+    setAttachment(attached);
+  } catch (error) { attached = null; e.target.value = ""; setAttachment(null); toast(error.message || "Не удалось прочитать файл."); }
 });
 async function ask(text) {
   if (busy || (!text.trim() && !attached)) return;
   const userText = text.trim();
+  const mediaImages = attached?.images || [];
   let c = chat();
   if (!c) { c = { id: Date.now().toString(36), title: (userText || attached.name).slice(0,42), messages: [], updated: Date.now() }; chats.push(c); current = c.id; }
   let prompt = userText;
-  if (attached) prompt += (prompt ? "\n\n" : "") + "[Содержимое файла " + attached.name + "]\n" + attached.content + "\n[Конец файла]";
+  if (attached?.content) prompt += (prompt ? "\n\n" : "") + "[Содержимое файла " + attached.name + "]\n" + attached.content + "\n[Конец файла]";
+  else if (attached?.images?.length) prompt += (prompt ? "\n\n" : "") + "[Прикреплён файл: " + attached.name + ". Изучи изображение или кадры видео.]";
   c.messages.push({ role: "user", content: prompt });
   input.value = ""; input.style.height = "auto";
   attached = null; $("#file").value = ""; setAttachment(null);
@@ -101,7 +155,7 @@ async function ask(text) {
   try {
     const response = await fetch("/api/chat", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: c.messages, settings: { censor: !!prefs.censor } }),
+      body: JSON.stringify({ messages: c.messages, images: mediaImages, settings: { censor: !!prefs.censor } }),
       signal: aborter.signal
     });
     if (!response.ok) {
