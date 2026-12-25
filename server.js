@@ -26,7 +26,7 @@ function detailedImagePrompt(rawPrompt) {
     "If the user requests text in the image, reproduce the requested wording, spelling, capitalization, and placement exactly; do not add other text.",
     "Keep the composition coherent and all important requested details visible.",
     "User's exact brief: " + rawPrompt
-  ].join("\\n\\n");
+  ].join("\n\n");
 }
 
 const imageRatios = new Set(["auto","21:9","16:9","3:2","4:3","5:4","1:1","4:5","3:4","2:3","9:16"]);
