@@ -36,7 +36,7 @@ function validateImageInputs(images) {
   let total = 0;
   for (const value of images) {
     if (typeof value !== "string") throw new Error("Некорректное изображение.");
-    const match = value.match(/^data:(image\\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+    const match = value.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
     if (!match) throw new Error("Поддерживаются только JPG, PNG и WebP.");
     const bytes = Buffer.from(match[2], "base64");
     total += bytes.length;
