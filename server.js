@@ -3,7 +3,7 @@ const express = require("express");
 const path = require("path");
 const app = express();
 
-app.use(express.json({ limit: "1mb" }));
+app.use(express.json({ limit: "12mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/api/health", (_req, res) => {
@@ -32,6 +32,26 @@ app.post("/api/chat", async (req, res) => {
     return res.status(400).json({ error: "Последнее сообщение должно быть от пользователя." });
   }
 
+  const images = Array.isArray(req.body?.images) ? req.body.images : [];
+  if (images.length > 3) return res.status(400).json({ error: "Можно отправить не более трёх изображений или кадров видео." });
+  const imageBytes = images.reduce((sum, item) => sum + (typeof item === "string" ? item.length : 0), 0);
+  if (imageBytes > 10 * 1024 * 1024) return res.status(413).json({ error: "Изображения слишком большие. Попробуйте файл меньшего размера." });
+  const validImages = [];
+  for (const image of images) {
+    if (typeof image !== "string" || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image)) {
+      return res.status(400).json({ error: "Формат изображения не поддерживается." });
+    }
+    validImages.push(image);
+  }
+  if (validImages.length) {
+    const last = safeMessages[safeMessages.length - 1];
+    if (last.role !== "user") return res.status(400).json({ error: "Изображения должны быть прикреплены к сообщению пользователя." });
+    last.content = [
+      { type: "text", text: last.content },
+      ...validImages.map(url => ({ type: "image_url", image_url: { url } }))
+    ];
+  }
+
   const censorEnabled = Boolean(req.body?.settings?.censor);
   const systemPrompt = `Ты — AiTestAi, сильный универсальный ИИ-помощник, сочетающий качества вдумчивого собеседника и опытного программиста.
 Отвечай на языке пользователя, обычно на русском. Думай внимательно, проверяй логику и не выдумывай факты.
@@ -41,7 +61,7 @@ app.post("/api/chat", async (req, res) => {
 ${censorEnabled ? "СТИЛЬ ОБЩЕНИЯ: соблюдай цензуру. Не используй мат, обсценную лексику и грубые оскорбления; подбирай нейтральные и уважительные формулировки даже при цитировании, если точная цитата не необходима." : ""}`;
 
   try {
-    const model = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
+    const model = validImages.length ? "qwen/qwen3.8-27b" : (process.env.GROQ_MODEL || "openai/gpt-oss-120b");
     const upstream = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
