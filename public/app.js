@@ -68,7 +68,13 @@ function setAttachment(file) {
   const name = document.createElement("span"); name.textContent = "📎 " + file.name;
   const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "×"; remove.setAttribute("aria-label","Удалить файл");
   remove.addEventListener("click", () => { attached = null; $("#file").value = ""; setAttachment(null); });
-  el.replaceChildren(name, remove);
+  const children = [];
+  if (Array.isArray(file.images) && file.images.length) {
+    const previews = document.createElement("div"); previews.className = "attachment-previews";
+    file.images.forEach((url, index) => { const img = document.createElement("img"); img.src = url; img.alt = "Предпросмотр изображения " + (index + 1); previews.append(img); });
+    children.push(previews);
+  }
+  children.push(name, remove); el.replaceChildren(...children);
 }
 async function imageToDataUrl(file) {
   const bitmap = await createImageBitmap(file);
@@ -110,25 +116,29 @@ async function extractVideoFrames(file) {
   } finally { URL.revokeObjectURL(url); video.removeAttribute("src"); video.load(); }
 }
 $("#file").addEventListener("change", async e => {
-  const file = e.target.files && e.target.files[0]; if (!file) return;
-  const isImage = file.type.startsWith("image/");
-  const isVideo = file.type.startsWith("video/");
+  const files = Array.from(e.target.files || []); if (!files.length) return;
+  const allImages = files.every(file => file.type.startsWith("image/"));
   try {
-    if (isImage) {
-      if (file.size > 15 * 1024 * 1024) throw new Error("Фото должно быть меньше 15 МБ.");
-      attached = { name:file.name, images:[await imageToDataUrl(file)] };
-    } else if (isVideo) {
-      if (file.size > 30 * 1024 * 1024) throw new Error("Видео должно быть меньше 30 МБ.");
-      toast("Подготавливаю кадры видео…");
-      attached = { name:file.name, images:await extractVideoFrames(file) };
+    if (allImages) {
+      if (files.length > 3) throw new Error("Можно прикрепить до трёх фотографий за раз.");
+      if (files.some(file => file.size > 15 * 1024 * 1024)) throw new Error("Каждое фото должно быть меньше 15 МБ.");
+      const images = await Promise.all(files.map(imageToDataUrl));
+      attached = { name: files.map(file => file.name).join(", "), images };
     } else {
-      if (file.size > 500000) throw new Error("Текстовый файл должен быть меньше 500 КБ.");
-      attached = { name:file.name, content:await file.text() };
+      if (files.length > 1) throw new Error("Для видео или документов прикрепляйте по одному файлу. Несколько фото можно отправить вместе.");
+      const file = files[0];
+      if (file.type.startsWith("video/")) {
+        if (file.size > 30 * 1024 * 1024) throw new Error("Видео должно быть меньше 30 МБ.");
+        toast("Подготавливаю кадры видео…");
+        attached = { name:file.name, images:await extractVideoFrames(file) };
+      } else {
+        if (file.size > 500000) throw new Error("Текстовый файл должен быть меньше 500 КБ.");
+        attached = { name:file.name, content:await file.text() };
+      }
     }
     setAttachment(attached);
   } catch (error) { attached = null; e.target.value = ""; setAttachment(null); toast(error.message || "Не удалось прочитать файл."); }
 });
-
 function addGeneratedImage(bubble, url) {
   const safe = new URL(url);
   if (safe.protocol !== "https:") return;
