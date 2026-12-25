@@ -16,6 +16,19 @@ function getFalKey() {
   return String(process.env.FAL_KEY || "").replace(/[\s\r\n]+/g, "");
 }
 
+function falErrorMessage(error) {
+  const candidates = [
+    error?.body?.detail,
+    error?.body?.message,
+    error?.response?.data?.detail,
+    error?.response?.data?.message,
+    error?.message,
+    error?.toString?.()
+  ];
+  const message = candidates.find(value => typeof value === "string" && value.trim());
+  return message ? message.slice(0, 900) : "fal.ai не вернул подробности ошибки. Проверьте Render Logs.";
+}
+
 async function runFalImage(endpoint, input) {
   const { fal } = await import("@fal-ai/client");
   fal.config({ credentials: getFalKey() });
@@ -70,8 +83,8 @@ app.post("/api/generate-image", async (req, res) => {
     if (!image?.url || !image.url.startsWith("https://")) throw new Error("Генератор не вернул готовое изображение.");
     res.json({ imageUrl: image.url, width: image.width || null, height: image.height || null, seed: data.seed || null, prompt: data.prompt || rawPrompt });
   } catch (error) {
-    console.error("Image generation failed:", error?.message || error);
-    res.status(502).json({ error: error?.message || "Не удалось создать изображение." });
+    console.error("Image generation failed:", { message: falErrorMessage(error), status: error?.status || error?.statusCode || null, body: error?.body || null });
+    res.status(502).json({ error: falErrorMessage(error) });
   }
 });
 
@@ -103,8 +116,8 @@ app.post("/api/edit-image", async (req, res) => {
     if (!image?.url || !image.url.startsWith("https://")) throw new Error("Модель редактирования не вернула готовое изображение.");
     res.json({ imageUrl: image.url, width: image.width || null, height: image.height || null, prompt: data.prompt || rawPrompt });
   } catch (error) {
-    console.error("Image editing failed:", error?.message || error);
-    res.status(502).json({ error: error?.message || "Не удалось отредактировать изображение." });
+    console.error("Image editing failed:", { message: falErrorMessage(error), status: error?.status || error?.statusCode || null, body: error?.body || null });
+    res.status(502).json({ error: falErrorMessage(error) });
   }
 });
 
