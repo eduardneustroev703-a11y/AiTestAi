@@ -81,3 +81,67 @@ footer{margin-top:8px}
   header{flex-basis:58px}
   .composer-wrap{padding-bottom:max(12px,env(safe-area-inset-bottom))}
 }
+
+
+/* AiTestAi 2026 visual refresh */
+:root{--bg:#f7f8fc;--panel:#fff;--sidebar:#f1f3f8;--ink:#202333;--muted:#7d8495;--line:#e6e9f1;--accent:#6657e8;--soft:#efefff;--shadow:0 12px 40px #20284a0c;--ease:cubic-bezier(.2,.75,.25,1)}
+:root[data-theme="dark"]{--bg:#11131a;--panel:#191c25;--sidebar:#151822;--ink:#eef0fa;--muted:#9ba2b4;--line:#2b3040;--accent:#9a8cff;--soft:#28283c;--shadow:0 16px 48px #0005}
+body{background:var(--bg);color:var(--ink);letter-spacing:-.012em}
+.sidebar{width:278px;padding:24px 17px 16px;background:var(--sidebar);border-color:var(--line)}
+.brand{padding:0 9px 30px;gap:11px;font-size:18px;letter-spacing:-.7px}
+.logo,.biglogo{background:linear-gradient(145deg,#8578ff,#5946d7);box-shadow:0 5px 18px #6657e833}
+.logo{border-radius:11px}
+.new{height:46px;border-radius:13px;border:1px solid var(--line);background:var(--panel);box-shadow:var(--shadow);font-size:13px}
+.new:hover{border-color:#b9b1ff;background:var(--panel)}
+.label{margin:30px 10px 11px;font-size:10px;font-weight:700;letter-spacing:1.35px;color:var(--muted)}
+.history button{padding:11px 12px;border-radius:10px;font-size:13px;color:var(--muted)}
+.history button.active,.history button:hover{background:var(--soft);color:var(--ink)}
+.profile{padding-top:17px;border-color:var(--line)}
+.avatar{background:#e8e5ff;color:#5e50cb;font-weight:700}
+header{height:68px;border-color:var(--line)}
+.pill{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 14px;box-shadow:var(--shadow);color:var(--ink)}
+.pill i{background:#22b982}
+#conversation{max-width:920px;padding:42px 34px 22px}
+.welcome{max-width:720px}
+.biglogo{width:58px;height:58px;border-radius:19px;font-size:38px}
+.eyebrow{color:var(--accent);font-weight:750;letter-spacing:2px}
+.welcome h1{font-size:clamp(34px,4.4vw,48px);letter-spacing:-2.2px;font-weight:650}
+.sub{font-size:15px;line-height:1.75;color:var(--muted)}
+.suggestions{gap:12px}
+.suggestions button{padding:16px;border-radius:15px;border-color:var(--line);box-shadow:0 2px 8px #20284a08;color:var(--accent)}
+.suggestions button:hover{border-color:#c8c2ff;box-shadow:0 9px 24px #6657e812}
+.suggestions b{font-size:13px}
+.suggestions small{font-size:12px}
+.messages{gap:30px}
+.message{gap:14px}
+.bubble{font-size:15px;line-height:1.82}
+.user .bubble{background:var(--soft);border:1px solid var(--line);border-radius:18px 6px 18px 18px;padding:12px 17px}
+.assistant .bubble{max-width:min(760px,92%)}
+.composer-wrap{max-width:920px;padding:12px 34px 17px}
+form{padding:14px 15px 12px;border:1px solid var(--line);border-radius:21px;background:var(--panel);box-shadow:0 10px 35px #20284a10}
+form:focus-within{border-color:#aaa0ff;box-shadow:0 0 0 4px #6657e814,0 12px 35px #20284a10}
+textarea{min-height:42px;font-size:15px;padding:5px 7px;color:var(--ink)}
+textarea::placeholder{color:#9ba1b0}
+.upload-btn{border-color:var(--line);border-radius:10px;padding:8px 11px;font-size:12px}
+#send{width:38px;height:38px;border-radius:13px;background:linear-gradient(145deg,#8274ff,#5946d7);box-shadow:0 6px 16px #6657e83b}
+#send:hover{transform:translateY(-2px);box-shadow:0 9px 22px #6657e84a}
+footer{color:var(--muted);opacity:.75}
+.icon{border-radius:10px}
+.settings-panel{border-radius:22px}
+.toast{border-radius:12px;box-shadow:var(--shadow)}
+/* Responsive refinements */
+@media(max-width:720px){
+ .sidebar{width:min(300px,86vw)}
+ #conversation{padding:26px 18px 12px}
+ .welcome h1{font-size:34px}
+ .composer-wrap{padding:9px 14px max(13px,env(safe-area-inset-bottom))}
+ .suggestions{grid-template-columns:1fr 1fr}
+ .suggestions button{padding:12px}
+ .composer-tools small{display:none}
+}
+@media(max-width:430px){.suggestions{grid-template-columns:1fr}.brand{padding-bottom:22px}}
+@media(prefers-reduced-motion:no-preference){
+ .new,.history button,.suggestions button,.icon,#send{transition:all .22s var(--ease)}
+ .welcome{animation:welcomeIn .55s var(--ease) both}
+ @keyframes welcomeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+}
