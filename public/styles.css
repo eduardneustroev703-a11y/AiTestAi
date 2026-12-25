@@ -64,3 +64,20 @@ textarea{font:inherit;line-height:1.65}
   html{scroll-behavior:auto}
   .message,.biglogo{animation:none!important;will-change:auto}
 }
+
+
+/* Stable app frame: only the conversation scrolls; composer and sidebar stay put */
+html,body{height:100%;min-height:100%;overflow:hidden}
+.app{height:100vh;height:100dvh;min-height:0;overflow:hidden}
+.sidebar{height:100vh;height:100dvh;position:sticky;top:0;overflow-y:auto}
+main{height:100vh;height:100dvh;min-height:0;overflow:hidden}
+header{flex:0 0 66px}
+#conversation{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.composer-wrap{flex:0 0 auto;padding-top:10px;padding-bottom:max(14px,env(safe-area-inset-bottom))}
+footer{margin-top:8px}
+@media(max-width:720px){
+  .sidebar{position:fixed;height:100dvh;overflow-y:auto}
+  main{height:100dvh}
+  header{flex-basis:58px}
+  .composer-wrap{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+}
