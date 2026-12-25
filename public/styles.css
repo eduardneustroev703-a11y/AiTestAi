@@ -152,3 +152,7 @@ footer{color:var(--muted);opacity:.75}
 .generated-image{display:block;width:min(100%,720px);height:auto;margin-top:12px;border-radius:16px;border:1px solid var(--line);box-shadow:var(--shadow)}
 .image-download{display:inline-block;margin-top:9px;color:var(--accent);font-size:13px;text-decoration:none}
 @media(max-width:720px){.image-ratio{max-width:120px}.image-mode-btn span{display:none}}
+
+.attachment-previews{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 8px}
+.attachment-previews img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+#attachment{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
