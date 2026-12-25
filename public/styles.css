@@ -29,3 +29,38 @@ button{transition:transform .18s ease,background .2s,border-color .2s,box-shadow
 .toast{transition:opacity .25s,transform .25s}.toast.show{transform:translate(-50%,-4px)}
 @media(max-width:720px){.top-settings{right:53px}.composer-tools small{max-width:170px;line-height:1.4}.settings-panel{padding:19px}.setting-row{gap:10px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+
+/* Performance and visual polish */
+:root{--ease:cubic-bezier(.22,.8,.24,1)}
+html{scroll-behavior:smooth}
+body{font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.sidebar,.new,form,.suggestions button,.settings-panel,.pill,.user .bubble{transition:background-color .22s var(--ease),border-color .22s var(--ease),color .22s var(--ease)}
+.sidebar{background:var(--sidebar)}
+.brand{letter-spacing:-.35px}
+.new{box-shadow:0 1px 2px #17181508}
+.new:hover,.suggestions button:hover{transform:translateY(-1px);box-shadow:0 5px 16px #29261c0a}
+header{border-bottom:1px solid transparent}
+#conversation{overscroll-behavior:contain;scrollbar-gutter:stable}
+.messages{gap:26px}
+.message{will-change:transform,opacity}
+.bubble{font-size:15px;line-height:1.78}
+.assistant .bubble{max-width: min(720px,90%);letter-spacing:.002em}
+.user .bubble{border:1px solid var(--line)}
+form{box-shadow:0 8px 30px #29261c0b;transition:border-color .2s,box-shadow .2s}
+form:focus-within{border-color:#c9957d;box-shadow:0 0 0 3px #c46b4812,0 8px 30px #29261c0b}
+textarea{font:inherit;line-height:1.65}
+#send{transition:transform .2s var(--ease),background .2s,box-shadow .2s}
+#send:disabled{cursor:wait}
+.modal-backdrop{backdrop-filter:none;background:#17181570}
+.settings-panel{max-height:min(85vh,560px);overflow:auto}
+.toast{z-index:40;max-width:calc(100vw - 32px);text-align:center}
+@media(max-width:720px){
+  .messages{gap:21px}
+  .assistant .bubble{max-width:100%}
+  #conversation{scrollbar-gutter:auto}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .message,.biglogo{animation:none!important;will-change:auto}
+}
