@@ -7,13 +7,13 @@ app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, configured: Boolean(process.env.GEMINI_API_KEY), provider: "Google Gemini" });
+  res.json({ ok: true, configured: Boolean(process.env.GROQ_API_KEY), provider: "Groq" });
 });
 
 app.post("/api/chat", async (req, res) => {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
-    return res.status(503).json({ error: "ИИ пока не подключён. Добавьте GEMINI_API_KEY в Environment на Render." });
+    return res.status(503).json({ error: "ИИ пока не подключён. Добавьте GROQ_API_KEY в Environment на Render." });
   }
 
   const messages = req.body && req.body.messages;
@@ -23,7 +23,7 @@ app.post("/api/chat", async (req, res) => {
 
   const safeMessages = messages
     .map(m => ({
-      role: m.role === "assistant" ? "model" : "user",
+      role: m.role === "assistant" ? "assistant" : "user",
       content: String(m.content || "").slice(0, 20000)
     }))
     .filter(m => m.content.trim());
@@ -39,25 +39,26 @@ app.post("/api/chat", async (req, res) => {
 Пиши ясно, содержательно и без лишней воды.`;
 
   try {
-    const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
-    const upstream = await fetch(endpoint, {
+    const model = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
+    const upstream = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
-        "x-goog-api-key": apiKey,
+        "Authorization": `Bearer ${apiKey}`,
         "Content-Type": "application/json",
         "Accept": "text/event-stream"
       },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents: safeMessages.map(m => ({ role: m.role, parts: [{ text: m.content }] })),
-        generationConfig: { temperature: 0.6, maxOutputTokens: 8192 }
+        model,
+        messages: [{ role: "system", content: systemPrompt }, ...safeMessages],
+        stream: true,
+        max_completion_tokens: 8192,
+        temperature: 0.6
       })
     });
 
     if (!upstream.ok) {
       const details = (await upstream.text()).slice(0, 700);
-      return res.status(upstream.status).json({ error: `Ошибка Google Gemini API (${upstream.status}): ${details}` });
+      return res.status(upstream.status).json({ error: `Ошибка Groq API (${upstream.status}): ${details}` });
     }
 
     res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
@@ -69,6 +70,25 @@ app.post("/api/chat", async (req, res) => {
     const decoder = new TextDecoder();
     let buffer = "";
 
+    const processLine = line => {
+      if (!line.startsWith("data:")) return;
+      const data = line.slice(5).trim();
+      if (!data || data === "[DONE]") return;
+      try {
+        const parsed = JSON.parse(data);
+        const delta = parsed.choices?.[0]?.delta?.content;
+        if (typeof delta === "string" && delta) {
+          res.write(`data: ${JSON.stringify({ text: delta })}\n\n`);
+        } else if (Array.isArray(delta)) {
+          const content = delta.map(part => part.text || "").join("");
+          if (content) res.write(`data: ${JSON.stringify({ text: content })}\n\n`);
+        }
+        if (parsed.error?.message) {
+          res.write(`data: ${JSON.stringify({ error: parsed.error.message })}\n\n`);
+        }
+      } catch {}
+    };
+
     try {
       while (true) {
         const { value, done } = await reader.read();
@@ -76,28 +96,9 @@ app.post("/api/chat", async (req, res) => {
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split("\n");
         buffer = lines.pop() || "";
-        for (const line of lines) {
-          if (!line.startsWith("data:")) continue;
-          const data = line.slice(5).trim();
-          if (!data || data === "[DONE]") continue;
-          try {
-            const parsed = JSON.parse(data);
-            const parts = parsed.candidates?.[0]?.content?.parts || [];
-            const content = parts.map(part => typeof part.text === "string" ? part.text : "").join("");
-            if (content) res.write(`data: ${JSON.stringify({ text: content })}\n\n`);
-            const upstreamError = parsed.error?.message;
-            if (upstreamError) res.write(`data: ${JSON.stringify({ error: upstreamError })}\n\n`);
-          } catch {}
-        }
+        for (const line of lines) processLine(line);
       }
-      if (buffer.startsWith("data:")) {
-        try {
-          const parsed = JSON.parse(buffer.slice(5).trim());
-          const content = (parsed.candidates?.[0]?.content?.parts || [])
-            .map(part => typeof part.text === "string" ? part.text : "").join("");
-          if (content) res.write(`data: ${JSON.stringify({ text: content })}\n\n`);
-        } catch {}
-      }
+      if (buffer.trim()) processLine(buffer);
       res.write("data: [DONE]\n\n");
     } catch {
       if (!res.destroyed) res.write(`data: ${JSON.stringify({ error: "Поток ответа прерван." })}\n\n`);
@@ -105,7 +106,7 @@ app.post("/api/chat", async (req, res) => {
       if (!res.writableEnded) res.end();
     }
   } catch {
-    if (!res.headersSent) res.status(500).json({ error: "Не удалось связаться с Google Gemini. Проверьте подключение и API-ключ." });
+    if (!res.headersSent) res.status(500).json({ error: "Не удалось связаться с Groq. Проверьте подключение и API-ключ." });
     else if (!res.destroyed) res.end();
   }
 });
