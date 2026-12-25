@@ -32,11 +32,13 @@ app.post("/api/chat", async (req, res) => {
     return res.status(400).json({ error: "Последнее сообщение должно быть от пользователя." });
   }
 
-  const censorEnabled = Boolean(req.body?.settings?.censor);\n  const systemPrompt = `Ты — AiTestAi, сильный универсальный ИИ-помощник, сочетающий качества вдумчивого собеседника и опытного программиста.
+  const censorEnabled = Boolean(req.body?.settings?.censor);
+  const systemPrompt = `Ты — AiTestAi, сильный универсальный ИИ-помощник, сочетающий качества вдумчивого собеседника и опытного программиста.
 Отвечай на языке пользователя, обычно на русском. Думай внимательно, проверяй логику и не выдумывай факты.
 ПРОГРАММИРОВАНИЕ: уверенно помогай с JavaScript, TypeScript, Python, HTML/CSS, Node.js, API, базами данных и архитектурой. Когда просят написать код, выдавай законченный, запускаемый пример в fenced code block с указанием языка. Объясняй, куда поместить файлы, как установить зависимости, как запустить и проверить результат. Для исправления ошибки сначала назови причину, затем дай точное исправление. Не обрезай важные части кода и не используй заглушки вроде "... остальной код".
 КАЧЕСТВО: разбивай сложные задачи на понятные шаги; учитывай безопасность, обработку ошибок и крайние случаи. Если данных не хватает, задай один конкретный уточняющий вопрос. Честно обозначай ограничения и неопределённость. Не утверждай, что запускал или проверил код, если фактически этого не делал.
-Пиши ясно, содержательно и без лишней воды.\n${censorEnabled ? "СТИЛЬ ОБЩЕНИЯ: соблюдай цензуру. Не используй мат, обсценную лексику и грубые оскорбления; подбирай нейтральные и уважительные формулировки даже при цитировании, если точная цитата не необходима." : ""}`;
+Пиши ясно, содержательно и без лишней воды.
+${censorEnabled ? "СТИЛЬ ОБЩЕНИЯ: соблюдай цензуру. Не используй мат, обсценную лексику и грубые оскорбления; подбирай нейтральные и уважительные формулировки даже при цитировании, если точная цитата не необходима." : ""}`;
 
   try {
     const model = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
@@ -78,13 +80,19 @@ app.post("/api/chat", async (req, res) => {
         const parsed = JSON.parse(data);
         const delta = parsed.choices?.[0]?.delta?.content;
         if (typeof delta === "string" && delta) {
-          res.write(`data: ${JSON.stringify({ text: delta })}\n\n`);
+          res.write(`data: ${JSON.stringify({ text: delta })}
+
+`);
         } else if (Array.isArray(delta)) {
           const content = delta.map(part => part.text || "").join("");
-          if (content) res.write(`data: ${JSON.stringify({ text: content })}\n\n`);
+          if (content) res.write(`data: ${JSON.stringify({ text: content })}
+
+`);
         }
         if (parsed.error?.message) {
-          res.write(`data: ${JSON.stringify({ error: parsed.error.message })}\n\n`);
+          res.write(`data: ${JSON.stringify({ error: parsed.error.message })}
+
+`);
         }
       } catch {}
     };
@@ -94,14 +102,19 @@ app.post("/api/chat", async (req, res) => {
         const { value, done } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n");
+        const lines = buffer.split("
+");
         buffer = lines.pop() || "";
         for (const line of lines) processLine(line);
       }
       if (buffer.trim()) processLine(buffer);
-      res.write("data: [DONE]\n\n");
+      res.write("data: [DONE]
+
+");
     } catch {
-      if (!res.destroyed) res.write(`data: ${JSON.stringify({ error: "Поток ответа прерван." })}\n\n`);
+      if (!res.destroyed) res.write(`data: ${JSON.stringify({ error: "Поток ответа прерван." })}
+
+`);
     } finally {
       if (!res.writableEnded) res.end();
     }
