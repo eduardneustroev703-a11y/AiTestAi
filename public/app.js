@@ -151,17 +151,19 @@ function addGeneratedImage(bubble, url) {
 async function generateImage(text) {
   if (busy || !text.trim()) return;
   const prompt = text.trim();
+  const sourceImages = attached?.images || [];
   let c = chat();
   if (!c) { c = { id: Date.now().toString(36), title: prompt.slice(0,42), messages: [], updated: Date.now() }; chats.push(c); current = c.id; }
-  c.messages.push({ role:"user", content:"Создать изображение: " + prompt });
+  c.messages.push({ role:"user", content:(sourceImages.length ? "Изменить изображение: " : "Создать изображение: ") + prompt });
   input.value = ""; input.style.height = "auto";
+  attached = null; $("#file").value = ""; setAttachment(null);
   busy = true; send.disabled = true; send.textContent = "…"; welcome.style.display = "none";
-  appendMessage("user", "✧ Создать изображение: " + prompt);
-  const bubble = appendMessage("assistant", "Создаю изображение… Это может занять до минуты.");
+  appendMessage("user", (sourceImages.length ? "✎ Изменить изображение: " : "✧ Создать изображение: ") + prompt);
+  const bubble = appendMessage("assistant", "Готовлю изображение… Это может занять некоторое время.");
   try {
-    const response = await fetch("/api/generate-image", {
+    const response = await fetch(sourceImages.length ? "/api/edit-image" : "/api/generate-image", {
       method:"POST", headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({ prompt, imageSize:$("#imageRatio").value })
+      body:JSON.stringify({ prompt, aspectRatio:$("#imageRatio").value, images:sourceImages })
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Не удалось создать изображение.");
