@@ -175,7 +175,8 @@ $("#imageModeBtn").addEventListener("click", () => {
   input.placeholder = imageMode ? "Опишите изображение как можно точнее..." : "Напишите сообщение AiTestAi...";
   if (imageMode) toast("Режим создания изображений включён");
 });
-\nasync function ask(text) {
+
+async function ask(text) {
   if (busy || (!text.trim() && !attached)) return;
   const userText = text.trim();
   const mediaImages = attached?.images || [];
