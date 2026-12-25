@@ -1,0 +1,9 @@
+{
+  "name": "aitestai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A clean Claude-inspired AI chat app",
+  "scripts": { "start": "node server.js", "dev": "node --watch server.js" },
+  "engines": { "node": ">=18.17.0" },
+  "dependencies": { "dotenv": "^16.4.5", "express": "^4.21.2" }
+}
