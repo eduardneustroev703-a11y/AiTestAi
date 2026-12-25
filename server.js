@@ -10,6 +10,61 @@ app.get("/api/health", (_req, res) => {
   res.json({ ok: true, configured: Boolean(process.env.GROQ_API_KEY), provider: "Groq" });
 });
 
+
+app.post("/api/generate-image", async (req, res) => {
+  const falKey = process.env.FAL_KEY;
+  if (!falKey) return res.status(503).json({ error: "Генерация изображений ещё не подключена. Добавьте FAL_KEY в Environment на Render." });
+  const rawPrompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
+  if (!rawPrompt || rawPrompt.length > 3000) return res.status(400).json({ error: "Опишите изображение (до 3000 символов)." });
+
+  const allowedSizes = ["square_hd", "square", "portrait_4_3", "portrait_16_9", "landscape_4_3", "landscape_16_9"];
+  const imageSize = allowedSizes.includes(req.body?.imageSize) ? req.body.imageSize : "landscape_4_3";
+  const prompt = "Create exactly the scene described. Follow the user's requested subjects, count, placement, proportions, materials, colors, camera angle, lighting, and visual style as closely as possible. Do not add extra objects, people, logos, captions, watermarks, or text unless explicitly requested. Preserve all quoted text exactly when text is requested. High detail, coherent geometry, natural anatomy, clean composition. User's brief: " + rawPrompt;
+
+  try {
+    const submitted = await fetch("https://queue.fal.run/fal-ai/flux-2", {
+      method: "POST",
+      headers: { "Authorization": `Key ${falKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        prompt,
+        guidance_scale: 3.5,
+        num_inference_steps: 32,
+        image_size: imageSize,
+        num_images: 1,
+        enable_prompt_expansion: true,
+        enable_safety_checker: true,
+        output_format: "png"
+      })
+    });
+    if (!submitted.ok) {
+      const detail = (await submitted.text()).slice(0, 600);
+      return res.status(submitted.status).json({ error: `Сервис генерации отклонил запрос (${submitted.status}): ${detail}` });
+    }
+    const job = await submitted.json();
+    if (!job.status_url || !job.response_url) return res.status(502).json({ error: "Сервис генерации не вернул адреса задачи." });
+
+    const deadline = Date.now() + 110000;
+    while (Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      const statusResponse = await fetch(job.status_url, { headers: { "Authorization": `Key ${falKey}` } });
+      if (!statusResponse.ok) throw new Error("Не удалось проверить статус генерации.");
+      const status = await statusResponse.json();
+      if (status.status === "FAILED") throw new Error(status.error || "Модель не смогла создать изображение.");
+      if (status.status === "COMPLETED") {
+        const resultResponse = await fetch(job.response_url, { headers: { "Authorization": `Key ${falKey}` } });
+        if (!resultResponse.ok) throw new Error("Не удалось получить готовое изображение.");
+        const result = await resultResponse.json();
+        const image = result.images?.[0];
+        if (!image?.url || !image.url.startsWith("https://")) throw new Error("Генератор не вернул изображение.");
+        return res.json({ imageUrl: image.url, width: image.width || null, height: image.height || null, seed: result.seed || null, prompt: result.prompt || rawPrompt });
+      }
+    }
+    return res.status(504).json({ error: "Генерация заняла слишком много времени. Попробуйте ещё раз." });
+  } catch (error) {
+    return res.status(502).json({ error: error.message || "Не удалось связаться с сервисом генерации." });
+  }
+});
+
 app.post("/api/chat", async (req, res) => {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
