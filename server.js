@@ -127,9 +127,7 @@ ${censorEnabled ? "СТИЛЬ ОБЩЕНИЯ: соблюдай цензуру. �
         for (const line of lines) processLine(line);
       }
       if (buffer.trim()) processLine(buffer);
-      res.write("data: [DONE]
-
-");
+      res.write("data: [DONE]\\n\\n");
     } catch {
       if (!res.destroyed) res.write(`data: ${JSON.stringify({ error: "Поток ответа прерван." })}
 
