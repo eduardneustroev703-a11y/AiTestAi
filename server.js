@@ -13,7 +13,7 @@ app.get("/api/health", (_req, res) => {
 
 function getFalKey() {
   // Render env values can accidentally contain copied line breaks or spaces.
-  return String(process.env.FAL_KEY || "").replace(/\\s+/g, "");
+  return String(process.env.FAL_KEY || "").replace(/[\s\r\n]+/g, "");
 }
 
 async function runFalImage(endpoint, input) {
