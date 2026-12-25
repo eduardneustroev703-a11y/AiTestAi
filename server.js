@@ -11,57 +11,95 @@ app.get("/api/health", (_req, res) => {
 });
 
 
+async function runFalImage(endpoint, input) {
+  const { fal } = await import("@fal-ai/client");
+  fal.config({ credentials: process.env.FAL_KEY });
+  const result = await fal.subscribe(endpoint, { input });
+  return result.data || result;
+}
+
+function detailedImagePrompt(rawPrompt) {
+  return [
+    "Follow the user's brief with high visual fidelity.",
+    "Prioritize the exact requested subject count, identity, pose, spatial relationships, proportions, camera angle, perspective, materials, color palette, lighting, and background.",
+    "Do not invent extra subjects, props, logos, labels, borders, captions, or watermarks.",
+    "If the user requests text in the image, reproduce the requested wording, spelling, capitalization, and placement exactly; do not add other text.",
+    "Keep the composition coherent and all important requested details visible.",
+    "User's exact brief: " + rawPrompt
+  ].join("\\n\\n");
+}
+
+const imageRatios = new Set(["auto","21:9","16:9","3:2","4:3","5:4","1:1","4:5","3:4","2:3","9:16"]);
+function validateImageInputs(images) {
+  if (!Array.isArray(images) || images.length < 1 || images.length > 3) throw new Error("Прикрепите от 1 до 3 фотографий.");
+  const accepted = [];
+  let total = 0;
+  for (const value of images) {
+    if (typeof value !== "string") throw new Error("Некорректное изображение.");
+    const match = value.match(/^data:(image\\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+    if (!match) throw new Error("Поддерживаются только JPG, PNG и WebP.");
+    const bytes = Buffer.from(match[2], "base64");
+    total += bytes.length;
+    if (bytes.length > 8 * 1024 * 1024 || total > 10 * 1024 * 1024) throw new Error("Размер фотографий слишком большой (максимум 10 МБ суммарно).");
+    accepted.push({ bytes, mime: match[1] });
+  }
+  return accepted;
+}
+
 app.post("/api/generate-image", async (req, res) => {
-  const falKey = process.env.FAL_KEY;
-  if (!falKey) return res.status(503).json({ error: "Генерация изображений ещё не подключена. Добавьте FAL_KEY в Environment на Render." });
+  if (!process.env.FAL_KEY) return res.status(503).json({ error: "Добавьте FAL_KEY в Environment на Render." });
   const rawPrompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
-  if (!rawPrompt || rawPrompt.length > 3000) return res.status(400).json({ error: "Опишите изображение (до 3000 символов)." });
-
-  const allowedSizes = ["square_hd", "square", "portrait_4_3", "portrait_16_9", "landscape_4_3", "landscape_16_9"];
-  const imageSize = allowedSizes.includes(req.body?.imageSize) ? req.body.imageSize : "landscape_4_3";
-  const prompt = "Create exactly the scene described. Follow the user's requested subjects, count, placement, proportions, materials, colors, camera angle, lighting, and visual style as closely as possible. Do not add extra objects, people, logos, captions, watermarks, or text unless explicitly requested. Preserve all quoted text exactly when text is requested. High detail, coherent geometry, natural anatomy, clean composition. User's brief: " + rawPrompt;
-
+  if (rawPrompt.length < 3 || rawPrompt.length > 3000) return res.status(400).json({ error: "Опишите изображение (от 3 до 3000 символов)." });
+  const aspectRatio = imageRatios.has(req.body?.aspectRatio) ? req.body.aspectRatio : "4:3";
   try {
-    const submitted = await fetch("https://queue.fal.run/fal-ai/flux-2", {
-      method: "POST",
-      headers: { "Authorization": `Key ${falKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        prompt,
-        guidance_scale: 3.5,
-        num_inference_steps: 32,
-        image_size: imageSize,
-        num_images: 1,
-        enable_prompt_expansion: true,
-        enable_safety_checker: true,
-        output_format: "png"
-      })
+    const data = await runFalImage("google/nano-banana-3", {
+      prompt: detailedImagePrompt(rawPrompt),
+      num_images: 1,
+      aspect_ratio: aspectRatio,
+      output_format: "png",
+      resolution: "2K",
+      thinking_level: "high",
+      safety_tolerance: "4"
     });
-    if (!submitted.ok) {
-      const detail = (await submitted.text()).slice(0, 600);
-      return res.status(submitted.status).json({ error: `Сервис генерации отклонил запрос (${submitted.status}): ${detail}` });
-    }
-    const job = await submitted.json();
-    if (!job.status_url || !job.response_url) return res.status(502).json({ error: "Сервис генерации не вернул адреса задачи." });
-
-    const deadline = Date.now() + 110000;
-    while (Date.now() < deadline) {
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      const statusResponse = await fetch(job.status_url, { headers: { "Authorization": `Key ${falKey}` } });
-      if (!statusResponse.ok) throw new Error("Не удалось проверить статус генерации.");
-      const status = await statusResponse.json();
-      if (status.status === "FAILED") throw new Error(status.error || "Модель не смогла создать изображение.");
-      if (status.status === "COMPLETED") {
-        const resultResponse = await fetch(job.response_url, { headers: { "Authorization": `Key ${falKey}` } });
-        if (!resultResponse.ok) throw new Error("Не удалось получить готовое изображение.");
-        const result = await resultResponse.json();
-        const image = result.images?.[0];
-        if (!image?.url || !image.url.startsWith("https://")) throw new Error("Генератор не вернул изображение.");
-        return res.json({ imageUrl: image.url, width: image.width || null, height: image.height || null, seed: result.seed || null, prompt: result.prompt || rawPrompt });
-      }
-    }
-    return res.status(504).json({ error: "Генерация заняла слишком много времени. Попробуйте ещё раз." });
+    const image = data.images?.[0];
+    if (!image?.url || !image.url.startsWith("https://")) throw new Error("Генератор не вернул готовое изображение.");
+    res.json({ imageUrl: image.url, width: image.width || null, height: image.height || null, seed: data.seed || null, prompt: data.prompt || rawPrompt });
   } catch (error) {
-    return res.status(502).json({ error: error.message || "Не удалось связаться с сервисом генерации." });
+    console.error("Image generation failed:", error?.message || error);
+    res.status(502).json({ error: error?.message || "Не удалось создать изображение." });
+  }
+});
+
+app.post("/api/edit-image", async (req, res) => {
+  if (!process.env.FAL_KEY) return res.status(503).json({ error: "Добавьте FAL_KEY в Environment на Render." });
+  const rawPrompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
+  if (rawPrompt.length < 3 || rawPrompt.length > 3000) return res.status(400).json({ error: "Опишите, что нужно изменить (от 3 до 3000 символов)." });
+  try {
+    const sources = validateImageInputs(req.body?.images);
+    const { fal } = await import("@fal-ai/client");
+    fal.config({ credentials: process.env.FAL_KEY });
+    const imageUrls = await Promise.all(sources.map(async (source, index) => {
+      const blob = new Blob([source.bytes], { type: source.mime });
+      Object.defineProperty(blob, "name", { value: `reference-${index + 1}.${source.mime === "image/png" ? "png" : source.mime === "image/webp" ? "webp" : "jpg"}` });
+      return fal.storage.upload(blob);
+    }));
+    const ratio = imageRatios.has(req.body?.aspectRatio) ? req.body.aspectRatio : "auto";
+    const data = await runFalImage("google/nano-banana-3/edit", {
+      prompt: "Edit the supplied reference image(s) according to this exact instruction. Preserve all parts not mentioned by the user, including identity, framing, composition, and important details. Do not add unrelated elements. User instruction: " + rawPrompt,
+      image_urls: imageUrls,
+      num_images: 1,
+      aspect_ratio: ratio,
+      output_format: "png",
+      resolution: "2K",
+      thinking_level: "high",
+      safety_tolerance: "4"
+    });
+    const image = data.images?.[0];
+    if (!image?.url || !image.url.startsWith("https://")) throw new Error("Модель редактирования не вернула готовое изображение.");
+    res.json({ imageUrl: image.url, width: image.width || null, height: image.height || null, prompt: data.prompt || rawPrompt });
+  } catch (error) {
+    console.error("Image editing failed:", error?.message || error);
+    res.status(502).json({ error: error?.message || "Не удалось отредактировать изображение." });
   }
 });
 
