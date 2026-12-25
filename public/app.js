@@ -97,7 +97,7 @@ async function ask(text) {
     if (pending) { full += pending; pending = ""; assistantBubble.innerHTML = format(full); }
     const area = $("#conversation"); area.scrollTop = area.scrollHeight;
   };
-  const schedulePaint = () => { if (!rafQueued) { rafQueued = true; requestAnimationFrame(paint); } };
+  const schedulePaint = () => { if (!rafQueued) { rafQueued = true; streamFrame = requestAnimationFrame(paint); } };
   try {
     const response = await fetch("/api/chat", {
       method: "POST", headers: { "Content-Type": "application/json" },
