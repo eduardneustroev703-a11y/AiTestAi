@@ -7,7 +7,7 @@ services:
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
-      - key: OPENROUTER_API_KEY
+      - key: GEMINI_API_KEY
         sync: false
-      - key: OPENROUTER_MODEL
-        value: openrouter/free
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash
