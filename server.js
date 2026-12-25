@@ -11,9 +11,14 @@ app.get("/api/health", (_req, res) => {
 });
 
 
+function getFalKey() {
+  // Render env values can accidentally contain copied line breaks or spaces.
+  return String(process.env.FAL_KEY || "").replace(/\\s+/g, "");
+}
+
 async function runFalImage(endpoint, input) {
   const { fal } = await import("@fal-ai/client");
-  fal.config({ credentials: process.env.FAL_KEY });
+  fal.config({ credentials: getFalKey() });
   const result = await fal.subscribe(endpoint, { input });
   return result.data || result;
 }
@@ -47,7 +52,7 @@ function validateImageInputs(images) {
 }
 
 app.post("/api/generate-image", async (req, res) => {
-  if (!process.env.FAL_KEY) return res.status(503).json({ error: "Добавьте FAL_KEY в Environment на Render." });
+  if (!getFalKey()) return res.status(503).json({ error: "Добавьте FAL_KEY в Environment на Render." });
   const rawPrompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
   if (rawPrompt.length < 3 || rawPrompt.length > 3000) return res.status(400).json({ error: "Опишите изображение (от 3 до 3000 символов)." });
   const aspectRatio = imageRatios.has(req.body?.aspectRatio) ? req.body.aspectRatio : "4:3";
@@ -77,7 +82,7 @@ app.post("/api/edit-image", async (req, res) => {
   try {
     const sources = validateImageInputs(req.body?.images);
     const { fal } = await import("@fal-ai/client");
-    fal.config({ credentials: process.env.FAL_KEY });
+    fal.config({ credentials: getFalKey() });
     const imageUrls = await Promise.all(sources.map(async (source, index) => {
       const blob = new Blob([source.bytes], { type: source.mime });
       Object.defineProperty(blob, "name", { value: `reference-${index + 1}.${source.mime === "image/png" ? "png" : source.mime === "image/webp" ? "webp" : "jpg"}` });
