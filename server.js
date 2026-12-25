@@ -3,7 +3,7 @@ const express = require("express");
 const path = require("path");
 const app = express();
 
-app.use(express.json({ limit: "12mb" }));
+app.use(express.json({ limit: "16mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/api/health", (_req, res) => {
