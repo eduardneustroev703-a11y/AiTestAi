@@ -127,3 +127,52 @@ footer{margin-top:9px;color:var(--muted);font-size:9px;letter-spacing:.015em;tex
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Aitheryn — modern polished interface */
+:root{--bg:#f5f6fb;--panel:#fff;--sidebar:#f0f1f8;--ink:#191b2b;--muted:#777d91;--line:#e6e8f1;--accent:#705cf4;--soft:#efedff;--shadow:0 18px 55px rgba(34,30,78,.075);--ease:cubic-bezier(.2,.8,.2,1)}
+:root[data-theme="dark"]{--bg:#10121b;--panel:#191c28;--sidebar:#151824;--ink:#f2f2fa;--muted:#a0a5b8;--line:#2b3040;--accent:#a99cff;--soft:#28263e;--shadow:0 20px 60px #0005}
+body{background:var(--bg);letter-spacing:-.018em}
+.app{background:radial-gradient(ellipse at 68% -12%,color-mix(in srgb,var(--accent) 10%,transparent),transparent 42%),var(--bg)}
+.sidebar{padding:27px 17px 18px;background:color-mix(in srgb,var(--sidebar) 92%,transparent);border-right:1px solid color-mix(in srgb,var(--line) 75%,transparent)}
+.brand{padding:0 9px 30px;font-size:19px;letter-spacing:-.8px}
+.logo,.biglogo{background:linear-gradient(145deg,#b3a8ff 0%,#806cf8 48%,#5945d9 100%);box-shadow:0 8px 24px #705cf43d}
+.logo{width:36px;height:36px;border-radius:13px}
+.new{height:48px;padding:0 15px;border-color:color-mix(in srgb,var(--accent) 22%,var(--line));border-radius:14px;background:linear-gradient(120deg,var(--panel),color-mix(in srgb,var(--soft) 38%,var(--panel)));font-size:13px}
+.label{margin-top:33px;letter-spacing:1.5px}
+.history button{padding:11px 12px;border-radius:11px;font-size:12px}
+.profile{padding-top:17px}
+.avatar{border-radius:12px;background:linear-gradient(145deg,#e9e5ff,#dcd5ff);color:#5945c9}
+header{flex-basis:68px;border-bottom-color:color-mix(in srgb,var(--line) 70%,transparent);background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(18px)}
+.pill{padding:9px 16px;border-color:color-mix(in srgb,var(--line) 75%,transparent);background:color-mix(in srgb,var(--panel) 82%,transparent);box-shadow:0 5px 20px #211b4b0b;font-size:12px;letter-spacing:.01em}
+#conversation{max-width:900px;padding:44px 42px 25px;scroll-behavior:smooth}
+.welcome{max-width:700px;padding:35px 0 46px}
+.biglogo{width:70px;height:70px;margin-bottom:27px;border-radius:23px;font-size:45px;box-shadow:0 14px 34px #705cf43b,0 0 0 10px color-mix(in srgb,var(--accent) 7%,transparent)}
+.eyebrow{font-size:10px;letter-spacing:2.2px}
+.welcome h1{font-size:clamp(38px,5vw,54px);font-weight:760;letter-spacing:-2.8px}
+.sub{max-width:490px;margin:17px auto 34px;font-size:14px;line-height:1.8}
+.suggestions{gap:13px}
+.suggestions button{min-height:84px;padding:16px 17px;border-radius:17px;background:color-mix(in srgb,var(--panel) 94%,var(--soft));box-shadow:0 7px 22px #24204d08;transition:transform .24s var(--ease),border-color .24s,box-shadow .24s}
+.suggestions button:hover{transform:translateY(-4px);box-shadow:0 16px 32px #6958e81b}
+.suggestions button>span{gap:6px}.suggestions b{font-size:13px}.suggestions small{font-size:11px}
+.messages{gap:32px;padding:18px 0 40px}
+.message{gap:14px}
+.bubble{font-size:15px;line-height:1.85}
+.user .bubble{padding:13px 18px;border:1px solid color-mix(in srgb,var(--accent) 16%,var(--line));border-radius:19px 7px 19px 19px;background:linear-gradient(135deg,color-mix(in srgb,var(--soft) 92%,var(--panel)),var(--panel));box-shadow:0 4px 14px #2c24500a}
+.assistant .bubble{max-width:min(770px,96%);font-size:15px;line-height:1.9}
+.assistant .bubble p{margin:0 0 15px}
+.assistant .bubble pre,.code-wrap{border-radius:15px}
+.composer-wrap{max-width:900px;padding:12px 42px max(19px,env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,var(--bg) 20%)}
+form{padding:15px 17px 12px;border:1px solid color-mix(in srgb,var(--line) 90%,var(--accent));border-radius:23px;background:color-mix(in srgb,var(--panel) 94%,transparent);box-shadow:0 13px 38px #211b4b10;backdrop-filter:blur(16px)}
+form:focus-within{border-color:color-mix(in srgb,var(--accent) 52%,var(--line));box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 9%,transparent),0 16px 42px #211b4b12}
+textarea{min-height:46px;padding:7px 8px;font-size:14px;line-height:1.7}
+.upload-btn{padding:9px 12px;border-radius:11px;font-size:11px}
+#send{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#9b8cff,#6954ec);box-shadow:0 8px 20px #705cf447}
+#send:hover{transform:translateY(-2px) scale(1.03)}
+footer{margin-top:11px;font-size:9px;letter-spacing:.04em}
+.settings-panel{border-radius:24px;box-shadow:0 30px 100px #17152e44}
+.setting-row{padding:17px 0}
+.toast{border:1px solid #ffffff20;border-radius:13px;backdrop-filter:blur(12px)}
+.thinking-indicator{padding:9px 15px 9px 10px;border-radius:14px}
+@media(max-width:760px){.sidebar{padding:22px 15px 16px;background:var(--sidebar)}header{flex-basis:60px}#conversation{padding:28px 20px 15px}.composer-wrap{padding:8px 15px max(13px,env(safe-area-inset-bottom))}.welcome{padding:22px 0 30px}.welcome h1{font-size:clamp(34px,8vw,43px);letter-spacing:-1.9px}.suggestions{gap:10px}.suggestions button{min-height:76px;padding:13px;border-radius:15px}}
+@media(max-width:440px){#conversation{padding:20px 15px 12px}.suggestions{grid-template-columns:1fr}.suggestions button{min-height:68px}.composer-wrap{padding-left:10px;padding-right:10px}form{border-radius:19px;padding:12px 12px 10px}.upload-btn{padding:8px 9px}}
