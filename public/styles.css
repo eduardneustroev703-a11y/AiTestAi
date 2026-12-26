@@ -1065,3 +1065,29 @@ header{
   background:var(--soft) !important;
   box-shadow:0 2px 8px rgba(20,25,40,.12) !important;
 }
+
+
+/* Minimal ChatGPT-like message actions */
+#conversation .messages .message > .message-actions{
+  gap:7px !important;
+  margin:4px 0 0 2px !important;
+  opacity:1 !important;
+}
+#conversation .messages .message > .message-actions button{
+  width:30px !important;height:30px !important;min-height:30px !important;
+  padding:0 !important;border:1px solid transparent !important;
+  border-radius:7px !important;background:transparent !important;
+  box-shadow:none !important;color:var(--muted) !important;
+  font-size:15px !important;font-weight:400 !important;
+}
+#conversation .messages .message > .message-actions button:hover,
+#conversation .messages .message > .message-actions button:focus-visible{
+  color:var(--ink) !important;
+  border-color:var(--line) !important;
+  background:var(--soft) !important;
+  box-shadow:none !important;
+}
+#conversation .messages .message > .message-actions button.selected{
+  color:var(--accent) !important;
+  border-color:transparent !important;background:var(--soft) !important;
+}
