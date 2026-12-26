@@ -338,3 +338,42 @@ main>header .icon:hover{background:var(--sidebar);color:var(--ink)}
  .composer-tools>small{display:none}
  .message .bubble{max-width:90%}
 }
+
+
+/* Fix chat titles: keep the title button flexible and the menu button compact. */
+.history .history-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  gap: 2px;
+}
+.history .history-item > button.history-open {
+  display: block;
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 9px;
+  overflow: hidden;
+  color: var(--ink);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.history .history-item > button.history-more {
+  display: grid;
+  flex: 0 0 30px;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  color: var(--ink);
+}
+.history .history-item > .history-menu {
+  display: block;
+}
+.history .history-item > .history-menu[hidden] {
+  display: none;
+}
