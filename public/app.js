@@ -97,14 +97,16 @@ function appendMessage(role, content, messageData = null) {
   const actions = document.createElement("div"); actions.className = "message-actions";
   const addAction = (action, label, title = label) => {
     const button = document.createElement("button");
-    button.type = "button"; button.textContent = label; button.title = title;
+    const icons = { copy: "▢", edit: "✎", up: "♧", down: "♧", speak: "◖))", retry: "↻" };
+    button.type = "button"; button.textContent = icons[action] || label;
+    button.title = title; button.dataset.tooltip = title;
     button.setAttribute("aria-label", title); button.dataset.messageAction = action;
     if (messageData?.feedback === action) button.classList.add("selected");
     actions.append(button); return button;
   };
-  addAction("copy", "Копировать");
+  addAction("copy", "▢", "Копировать");
   if (role === "user") {
-    addAction("edit", "Изменить");
+    addAction("edit", "✎", "Изменить");
   } else if (role === "assistant") {
     addAction("up", "👍", "Хороший ответ");
     addAction("down", "👎", "Плохой ответ");
