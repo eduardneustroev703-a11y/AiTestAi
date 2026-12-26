@@ -167,10 +167,23 @@ async function ask(text) {
   let pending = "", full = "", rafQueued = false;
   const paint = () => {
     rafQueued = false;
+    if (pending) {
+      // Reveal a small slice per frame so even fast network chunks feel like a smooth stream.
+      const count = Math.min(7, pending.length);
+      full += pending.slice(0, count);
+      pending = pending.slice(count);
+      assistantRow.classList.remove("generating");
+      assistantBubble.innerHTML = format(full);
+    }
+    const area = $("#conversation"); area.scrollTop = area.scrollHeight;
+    if (pending) schedulePaint();
+  };
+  const schedulePaint = () => { if (!rafQueued) { rafQueued = true; streamFrame = requestAnimationFrame(paint); } };
+  const flushPending = () => {
+    if (rafQueued) { cancelAnimationFrame(streamFrame); rafQueued = false; }
     if (pending) { full += pending; pending = ""; assistantRow.classList.remove("generating"); assistantBubble.innerHTML = format(full); }
     const area = $("#conversation"); area.scrollTop = area.scrollHeight;
   };
-  const schedulePaint = () => { if (!rafQueued) { rafQueued = true; streamFrame = requestAnimationFrame(paint); } };
   try {
     const response = await fetch("/api/chat", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -203,17 +216,17 @@ async function ask(text) {
     }
     buffer += decoder.decode();
     if (buffer.trim()) handleLine(buffer.replace(/\r$/, ""));
-    if (rafQueued) { cancelAnimationFrame(streamFrame); paint(); }
-    else paint();
+    // Let the typewriter queue finish before saving the completed answer.
+    while (pending.length || rafQueued) await new Promise(resolve => requestAnimationFrame(resolve));
     if (!full && !pending) full = assistantBubble.textContent || "";
     c.messages.push({ role: "assistant", content: full });
     if (c.messages.filter(m => m.role === "user").length === 1 && !c.titleGenerated) await generateChatTitle(c);
   } catch (error) {
     if (error.name === "AbortError") {
-      if (full || pending) { paint(); full += pending; c.messages.push({ role: "assistant", content: full }); }
+      if (full || pending) { flushPending(); c.messages.push({ role: "assistant", content: full }); }
       else { assistantBubble.remove(); }
     } else {
-      paint(); assistantRow.classList.remove("generating"); const message = error.message || "Неизвестная ошибка.";
+      flushPending(); assistantRow.classList.remove("generating"); const message = error.message || "Неизвестная ошибка.";
       assistantBubble.textContent = message; toast(message);
       c.messages.push({ role: "assistant", content: message });
     }
