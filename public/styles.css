@@ -925,3 +925,18 @@ header{
 .message-actions button:hover{border-color:var(--line);background:var(--panel);color:var(--ink)}
 .message-actions button.selected{border-color:color-mix(in srgb,var(--accent) 35%,var(--line));background:var(--soft);color:var(--accent)}
 @media(max-width:760px){.message-actions{opacity:1}.message-actions button{min-height:32px;padding:6px 9px}}
+
+
+/* Images stay inside the user message, above its action toolbar */
+.message-image-gallery{
+  display:flex;flex-wrap:wrap;gap:8px;margin-top:11px;max-width:min(620px,100%)
+}
+.message-image-gallery img{
+  display:block;width:auto;height:auto;max-width:min(100%,360px);max-height:360px;
+  object-fit:contain;border:1px solid var(--line);border-radius:12px;
+  background:var(--soft);box-shadow:0 3px 12px rgba(25,30,50,.07)
+}
+@media(max-width:600px){
+  .message-image-gallery{gap:6px}
+  .message-image-gallery img{max-width:100%;max-height:280px}
+}
