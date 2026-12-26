@@ -160,11 +160,14 @@ async function ask(text) {
   welcome.style.display = "none";
   appendMessage("user", prompt);
   const assistantBubble = appendMessage("assistant", "");
+  const assistantRow = assistantBubble.closest(".message");
+  assistantRow.classList.add("generating");
+  assistantBubble.innerHTML = '<span class="thinking-indicator"><span class="thinking-orb"></span><span class="thinking-label">Думаю</span><span class="thinking-dots"><i></i><i></i><i></i></span></span>';
   aborter = new AbortController();
   let pending = "", full = "", rafQueued = false;
   const paint = () => {
     rafQueued = false;
-    if (pending) { full += pending; pending = ""; assistantBubble.innerHTML = format(full); }
+    if (pending) { full += pending; pending = ""; assistantRow.classList.remove("generating"); assistantBubble.innerHTML = format(full); }
     const area = $("#conversation"); area.scrollTop = area.scrollHeight;
   };
   const schedulePaint = () => { if (!rafQueued) { rafQueued = true; streamFrame = requestAnimationFrame(paint); } };
@@ -210,7 +213,7 @@ async function ask(text) {
       if (full || pending) { paint(); full += pending; c.messages.push({ role: "assistant", content: full }); }
       else { assistantBubble.remove(); }
     } else {
-      paint(); const message = error.message || "Неизвестная ошибка.";
+      paint(); assistantRow.classList.remove("generating"); const message = error.message || "Неизвестная ошибка.";
       assistantBubble.textContent = message; toast(message);
       c.messages.push({ role: "assistant", content: message });
     }
