@@ -41,24 +41,40 @@ function toast(message) {
 }
 function drawHistory() {
   const el = $("#history"), fragment = document.createDocumentFragment();
-  [...chats].sort((a,b) => Number(!!b.pinned)-Number(!!a.pinned) || b.updated-a.updated).forEach(c => {
-    const item = document.createElement("div");
-    item.className = "history-item" + (c.id === current ? " active" : "") + (c.pinned ? " pinned" : "");
-    const open = document.createElement("button");
-    open.type = "button"; open.className = "history-open"; open.textContent = c.title || "Новый чат";
-    open.dataset.chatId = c.id; open.title = c.title || "Новый чат";
-    const actions = document.createElement("div"); actions.className = "history-actions";
-    const pin = document.createElement("button"); pin.type = "button"; pin.className = "history-action pin-chat";
-    pin.textContent = c.pinned ? "★" : "☆"; pin.title = c.pinned ? "Открепить чат" : "Закрепить чат";
-    pin.setAttribute("aria-label", pin.title); pin.dataset.action = "pin"; pin.dataset.chatId = c.id;
-    const rename = document.createElement("button"); rename.type = "button"; rename.className = "history-action";
-    rename.textContent = "✎"; rename.title = "Переименовать чат"; rename.setAttribute("aria-label", rename.title);
-    rename.dataset.action = "rename"; rename.dataset.chatId = c.id;
-    const remove = document.createElement("button"); remove.type = "button"; remove.className = "history-action delete-chat";
-    remove.textContent = "×"; remove.title = "Удалить чат"; remove.setAttribute("aria-label", remove.title);
-    remove.dataset.action = "delete"; remove.dataset.chatId = c.id;
-    actions.append(pin, rename, remove); item.append(open, actions); fragment.append(item);
-  });
+  const query = ($("#chatSearch")?.value || "").trim().toLocaleLowerCase();
+  const ordered = [...chats].sort((a,b) => Number(!!b.pinned)-Number(!!a.pinned) || b.updated-a.updated)
+    .filter(c => !query || (c.title || "Новый чат").toLocaleLowerCase().includes(query) || c.messages.some(m => (m.content || "").toLocaleLowerCase().includes(query)));
+  const addGroup = (label, list) => {
+    if (!list.length) return;
+    const heading = document.createElement("div"); heading.className = "history-group-label"; heading.textContent = label; fragment.append(heading);
+    list.forEach(c => {
+      const item = document.createElement("div");
+      item.className = "history-item" + (c.id === current ? " active" : "") + (c.pinned ? " pinned" : "");
+      const open = document.createElement("button");
+      open.type = "button"; open.className = "history-open"; open.textContent = c.title || "Новый чат";
+      open.dataset.chatId = c.id; open.title = c.title || "Новый чат";
+      const menuButton = document.createElement("button");
+      menuButton.type = "button"; menuButton.className = "history-more"; menuButton.textContent = "···";
+      menuButton.title = "Действия с чатом"; menuButton.setAttribute("aria-label", menuButton.title);
+      menuButton.dataset.menuChat = c.id;
+      const menu = document.createElement("div"); menu.className = "history-menu"; menu.hidden = true;
+      const makeAction = (action, label) => {
+        const button = document.createElement("button"); button.type = "button"; button.className = "history-menu-action";
+        button.textContent = label; button.dataset.action = action; button.dataset.chatId = c.id; return button;
+      };
+      menu.append(makeAction("pin", c.pinned ? "Открепить" : "Закрепить"), makeAction("rename", "Переименовать"), makeAction("delete", "Удалить"));
+      item.append(open, menuButton, menu); fragment.append(item);
+    });
+  };
+  if (query) addGroup("Результаты поиска", ordered);
+  else {
+    addGroup("Закреплённые", ordered.filter(c => c.pinned));
+    addGroup("Недавние", ordered.filter(c => !c.pinned));
+  }
+  if (!ordered.length) {
+    const empty = document.createElement("div"); empty.className = "history-empty";
+    empty.textContent = query ? "Ничего не найдено" : "Здесь появятся ваши чаты"; fragment.append(empty);
+  }
   el.replaceChildren(fragment);
 }
 function render() {
@@ -254,7 +270,18 @@ input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey &&
 $("#new").addEventListener("click", fresh); $("#newtop").addEventListener("click", fresh);
 $("#menu").addEventListener("click", () => $("#sidebar").classList.add("open"));
 $("#close").addEventListener("click", closeSidebar);
+$("#chatSearch").addEventListener("input", drawHistory);
+document.addEventListener("click", e => {
+  if (!e.target.closest(".history-item")) document.querySelectorAll(".history-menu").forEach(menu => menu.hidden = true);
+});
 $("#history").addEventListener("click", e => {
+  const menuButton = e.target.closest("[data-menu-chat]");
+  if (menuButton) {
+    const item = menuButton.closest(".history-item"), menu = item.querySelector(".history-menu");
+    const wasOpen = !menu.hidden;
+    document.querySelectorAll(".history-menu").forEach(other => other.hidden = true);
+    menu.hidden = wasOpen; return;
+  }
   const actionButton = e.target.closest("[data-action]");
   if (actionButton) {
     const item = chats.find(c => c.id === actionButton.dataset.chatId);
