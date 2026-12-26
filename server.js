@@ -184,15 +184,38 @@ ${responseStyle === "friendly" ? "ТОН: общайся тепло, друже�
       try { providerError = JSON.parse(rawDetails).error || {}; } catch {}
       if (upstream.status === 429 || providerError.code === "rate_limit_exceeded") {
         const sourceMessage = String(providerError.message || rawDetails);
+        const resetRequests = upstream.headers.get("x-ratelimit-reset-requests") || "";
+        const resetTokens = upstream.headers.get("x-ratelimit-reset-tokens") || "";
+        const retryHeader = upstream.headers.get("retry-after") || "";
+        const parseDuration = value => {
+          const text = String(value || "").trim().toLowerCase();
+          if (!text) return null;
+          if (/^\d+(?:\.\d+)?$/.test(text)) return Number(text);
+          const minutes = text.match(/([\d.]+)m/);
+          const seconds = text.match(/([\d.]+)s/);
+          const milliseconds = text.match(/([\d.]+)ms/);
+          let total = 0;
+          if (minutes) total += Number(minutes[1]) * 60;
+          if (seconds) total += Number(seconds[1]);
+          if (milliseconds) total += Number(milliseconds[1]) / 1000;
+          return total > 0 ? total : null;
+        };
         const retryMatch = sourceMessage.match(/try again in\s+([0-9.]+)s/i);
-        const retrySeconds = retryMatch ? Math.max(1, Math.ceil(Number(retryMatch[1]))) : null;
-        const isTokenLimit = /tokens per minute|output tokens|input tokens|OTPM|ITPM/i.test(sourceMessage);
+        const isTokenLimit = /tokens per minute|output tokens|input tokens|OTPM|ITPM|token limit/i.test(sourceMessage);
+        const headerSeconds = parseDuration(retryHeader) ??
+          parseDuration(isTokenLimit ? resetTokens : resetRequests) ??
+          parseDuration(isTokenLimit ? resetRequests : resetTokens);
+        const retrySeconds = Math.max(1, Math.ceil(headerSeconds ?? (retryMatch ? Number(retryMatch[1]) : 0))) || null;
         const message = isTokenLimit
-          ? "Сейчас достигнут лимит обработки ИИ. Подождите немного и отправьте сообщение ещё раз."
-          : "Сейчас слишком много запросов к ИИ. Подождите немного и попробуйте снова.";
+          ? "Aitheryn временно достиг лимита обработки текста (токенов) на стороне ИИ-провайдера."
+          : "Aitheryn временно достиг лимита запросов к ИИ-провайдеру.";
+        const waitText = retrySeconds
+          ? \` Обычно можно повторить через \${retrySeconds} сек.\`
+          : " Время сброса провайдер не сообщил. Подождите немного и попробуйте снова.";
         return res.status(429).json({
-          error: message + (retrySeconds ? ` Повторите через примерно ${retrySeconds} сек.` : ""),
+          error: message + waitText,
           code: "RATE_LIMIT",
+          limitType: isTokenLimit ? "tokens" : "requests",
           retryAfterSeconds: retrySeconds
         });
       }
