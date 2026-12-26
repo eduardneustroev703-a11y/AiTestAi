@@ -375,6 +375,8 @@ $("#authLogout").addEventListener("click", async () => {
   if (error) showAuthMessage(error.message, "error");
   else { updateAccountUI(null); setAuthMode("login"); showAuthMessage("Вы вышли из аккаунта."); }
 });
-\ninitAuth();\napplyTheme(); render();
+
+initAuth();
+applyTheme(); render();
 fetch("/api/health").then(r => r.json()).then(data => { if (!data.configured) toast("Добавьте GROQ_API_KEY в Environment на Render."); }).catch(() => {});
 })();
