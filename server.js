@@ -142,8 +142,27 @@ ${censorEnabled ? "СТИЛЬ ОБЩЕНИЯ: соблюдай цензуру. �
     });
 
     if (!upstream.ok) {
-      const details = (await upstream.text()).slice(0, 700);
-      return res.status(upstream.status).json({ error: `Ошибка Groq API (${upstream.status}): ${details}` });
+      const rawDetails = await upstream.text();
+      let providerError = {};
+      try { providerError = JSON.parse(rawDetails).error || {}; } catch {}
+      if (upstream.status === 429 || providerError.code === "rate_limit_exceeded") {
+        const sourceMessage = String(providerError.message || rawDetails);
+        const retryMatch = sourceMessage.match(/try again in\\s+([0-9.]+)s/i);
+        const retrySeconds = retryMatch ? Math.max(1, Math.ceil(Number(retryMatch[1]))) : null;
+        const isTokenLimit = /tokens per minute|output tokens|input tokens|OTPM|ITPM/i.test(sourceMessage);
+        const message = isTokenLimit
+          ? "Сейчас достигнут лимит обработки ИИ. Подождите немного и отправьте сообщение ещё раз."
+          : "Сейчас слишком много запросов к ИИ. Подождите немного и попробуйте снова.";
+        return res.status(429).json({
+          error: message + (retrySeconds ? ` Повторите через примерно ${retrySeconds} сек.` : ""),
+          code: "RATE_LIMIT",
+          retryAfterSeconds: retrySeconds
+        });
+      }
+      console.error("Groq API error:", upstream.status, rawDetails.slice(0, 500));
+      return res.status(upstream.status >= 500 ? 502 : upstream.status).json({
+        error: "Не удалось получить ответ от ИИ. Попробуйте ещё раз чуть позже."
+      });
     }
 
     res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
