@@ -244,7 +244,7 @@ async function generateChatTitle(c) {
       c.updated = Date.now();
       save(); drawHistory();
     }
-  } catch {}
+  } catch (error) { toast(error.message || "Название чата пока не создано."); }
 }
 function openSettings() { $("#settingsPanel").hidden = false; }
 function closeSettings() { $("#settingsPanel").hidden = true; }
