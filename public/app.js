@@ -97,8 +97,15 @@ function appendMessage(role, content, messageData = null) {
   const actions = document.createElement("div"); actions.className = "message-actions";
   const addAction = (action, label, title = label) => {
     const button = document.createElement("button");
-    const icons = { copy: "▢", edit: "✎", up: "👍", down: "👎", speak: "◖))", retry: "↻" };
-    button.type = "button"; button.textContent = icons[action] || label;
+    const icons = {
+      copy: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
+      edit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16z"/></svg>',
+      up: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v10H4V10zM7 19h9a2 2 0 0 0 2-1.6l1.2-6A2 2 0 0 0 17.2 9H13l.7-3.1A2.4 2.4 0 0 0 11.4 3L7 10z"/></svg>',
+      down: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14V4H4v10zM7 5h9a2 2 0 0 1 2 1.6l1.2 6a2 2 0 0 1-2 2.4H13l.7 3.1a2.4 2.4 0 0 1-2.3 2.9L7 14z"/></svg>',
+      speak: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4zM16 9a5 5 0 0 1 0 6M18.5 6.5a9 9 0 0 1 0 11"/></svg>',
+      retry: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.5-3"/></svg>'
+    };
+    button.type = "button"; button.innerHTML = icons[action] || label;
     button.title = title; button.dataset.tooltip = title;
     button.setAttribute("aria-label", title); button.dataset.messageAction = action;
     if (messageData?.feedback === action) button.classList.add("selected");
