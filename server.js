@@ -147,7 +147,7 @@ ${censorEnabled ? "СТИЛЬ ОБЩЕНИЯ: соблюдай цензуру. �
       try { providerError = JSON.parse(rawDetails).error || {}; } catch {}
       if (upstream.status === 429 || providerError.code === "rate_limit_exceeded") {
         const sourceMessage = String(providerError.message || rawDetails);
-        const retryMatch = sourceMessage.match(/try again in\\s+([0-9.]+)s/i);
+        const retryMatch = sourceMessage.match(/try again in\s+([0-9.]+)s/i);
         const retrySeconds = retryMatch ? Math.max(1, Math.ceil(Number(retryMatch[1]))) : null;
         const isTokenLimit = /tokens per minute|output tokens|input tokens|OTPM|ITPM/i.test(sourceMessage);
         const message = isTokenLimit
