@@ -292,7 +292,13 @@ const authPanel = $("#authPanel"), authMessage = $("#authMessage"), accountButto
 function showAuthMessage(message, type="") { authMessage.textContent = message; authMessage.className = "auth-message" + (type ? " " + type : ""); }
 function updateAccountUI(user) {
   authUser = user || null;
-  if (accountButton) accountButton.textContent = user ? (user.email || "Аккаунт").split("@")[0].slice(0,18) : "Войти";
+  if (accountButton) {
+    const label = user ? (user.email || "Аккаунт").split("@")[0].slice(0,18) : "Aitheryn";
+    accountButton.querySelector("#accountName").textContent = label;
+    accountButton.querySelector("#accountCaption").textContent = user ? (user.email || "Вы вошли") : "Войти в аккаунт";
+    accountButton.querySelector("#accountAvatar").textContent = user ? (user.email || "A").charAt(0).toUpperCase() : "A";
+    accountButton.setAttribute("aria-label", user ? "Аккаунт " + label : "Войти в аккаунт");
+  }
   $("#authTitle").textContent = user ? "Ваш аккаунт" : (authMode === "signup" ? "Создать аккаунт" : "Войти в Aitheryn");
   $("#authProviders").hidden = !!user;
   $("#authForm").hidden = !!user;
@@ -321,7 +327,8 @@ async function initAuth() {
       showAuthMessage("Авторизация пока не настроена. Добавьте SUPABASE_URL и SUPABASE_ANON_KEY в Render Environment.", "error");
       return;
     }
-    authConfigured = true;\n    authClient = window.supabase.createClient(config.url, config.anonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+    authConfigured = true;
+    authClient = window.supabase.createClient(config.url, config.anonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     const { data } = await authClient.auth.getSession();
     updateAccountUI(data.session?.user);
     authClient.auth.onAuthStateChange((_event, session) => updateAccountUI(session?.user));
