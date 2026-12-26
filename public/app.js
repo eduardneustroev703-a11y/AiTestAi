@@ -4,7 +4,7 @@ const $ = (s) => document.querySelector(s);
 const KEY = "aitestai_chats_v1", PREFS = "aitestai_prefs_v1";
 let chats = [];
 try { chats = JSON.parse(localStorage.getItem(KEY) || "[]"); if (!Array.isArray(chats)) chats = []; } catch {}
-let prefs = { theme: "light", censor: false };
+let prefs = { theme: "light", censor: false, responseLength: "normal", responseStyle: "balanced", enterSend: true, fontSize: "normal" };
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREFS) || "{}") }; } catch {}
 let current = null, busy = false, aborter = null, attached = null, streamFrame = 0;
 const messages = $("#messages"), welcome = $("#welcome"), input = $("#prompt"), send = $("#send");
@@ -16,6 +16,11 @@ function applyTheme() {
   document.documentElement.dataset.theme = theme;
   $("#themeSelect").value = prefs.theme;
   $("#censorToggle").checked = !!prefs.censor;
+  $("#responseLength").value = prefs.responseLength;
+  $("#responseStyle").value = prefs.responseStyle;
+  $("#enterSendToggle").checked = !!prefs.enterSend;
+  $("#fontSizeSelect").value = prefs.fontSize;
+  document.documentElement.dataset.fontSize = prefs.fontSize;
 }
 function chat() { return chats.find(c => c.id === current); }
 function esc(value) { return String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -166,7 +171,7 @@ async function ask(text) {
   try {
     const response = await fetch("/api/chat", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: c.messages, images: mediaImages, settings: { censor: !!prefs.censor } }),
+      body: JSON.stringify({ messages: c.messages, images: mediaImages, settings: { censor: !!prefs.censor, responseLength: prefs.responseLength, responseStyle: prefs.responseStyle } }),
       signal: aborter.signal
     });
     if (!response.ok) {
@@ -216,7 +221,7 @@ async function ask(text) {
 }
 $("#form").addEventListener("submit", e => { e.preventDefault(); ask(input.value); });
 input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight,180) + "px"; });
-input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#form").requestSubmit(); } });
+input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && prefs.enterSend) { e.preventDefault(); $("#form").requestSubmit(); } });
 $("#new").addEventListener("click", fresh); $("#newtop").addEventListener("click", fresh);
 $("#menu").addEventListener("click", () => $("#sidebar").classList.add("open"));
 $("#close").addEventListener("click", closeSidebar);
@@ -254,6 +259,10 @@ $("#settingsPanel").addEventListener("click", e => { if (e.target.id === "settin
 document.addEventListener("keydown", e => { if (e.key === "Escape") { closeSettings(); closeSidebar(); } });
 $("#themeSelect").addEventListener("change", e => { prefs.theme = e.target.value; savePrefs(); });
 $("#censorToggle").addEventListener("change", e => { prefs.censor = e.target.checked; savePrefs(); toast(prefs.censor ? "Цензура включена" : "Цензура выключена"); });
+$("#responseLength").addEventListener("change", e => { prefs.responseLength = e.target.value; savePrefs(); toast("Длина ответов сохранена"); });
+$("#responseStyle").addEventListener("change", e => { prefs.responseStyle = e.target.value; savePrefs(); toast("Стиль общения сохранён"); });
+$("#enterSendToggle").addEventListener("change", e => { prefs.enterSend = e.target.checked; savePrefs(); toast(prefs.enterSend ? "Enter отправляет сообщение" : "Enter добавляет новую строку"); });
+$("#fontSizeSelect").addEventListener("change", e => { prefs.fontSize = e.target.value; savePrefs(); toast("Размер текста изменён"); });
 messages.addEventListener("click", async e => {
   const button = e.target.closest(".copy-code"); if (!button) return;
   const code = button.closest(".code-wrap")?.querySelector("code")?.textContent || "";
