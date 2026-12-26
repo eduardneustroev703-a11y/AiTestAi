@@ -41,10 +41,23 @@ function toast(message) {
 }
 function drawHistory() {
   const el = $("#history"), fragment = document.createDocumentFragment();
-  [...chats].sort((a,b) => b.updated-a.updated).forEach(c => {
-    const b = document.createElement("button"); b.type = "button";
-    b.textContent = c.title || "Новый чат"; b.className = c.id === current ? "active" : "";
-    b.dataset.chatId = c.id; fragment.append(b);
+  [...chats].sort((a,b) => Number(!!b.pinned)-Number(!!a.pinned) || b.updated-a.updated).forEach(c => {
+    const item = document.createElement("div");
+    item.className = "history-item" + (c.id === current ? " active" : "") + (c.pinned ? " pinned" : "");
+    const open = document.createElement("button");
+    open.type = "button"; open.className = "history-open"; open.textContent = c.title || "Новый чат";
+    open.dataset.chatId = c.id; open.title = c.title || "Новый чат";
+    const actions = document.createElement("div"); actions.className = "history-actions";
+    const pin = document.createElement("button"); pin.type = "button"; pin.className = "history-action pin-chat";
+    pin.textContent = c.pinned ? "★" : "☆"; pin.title = c.pinned ? "Открепить чат" : "Закрепить чат";
+    pin.setAttribute("aria-label", pin.title); pin.dataset.action = "pin"; pin.dataset.chatId = c.id;
+    const rename = document.createElement("button"); rename.type = "button"; rename.className = "history-action";
+    rename.textContent = "✎"; rename.title = "Переименовать чат"; rename.setAttribute("aria-label", rename.title);
+    rename.dataset.action = "rename"; rename.dataset.chatId = c.id;
+    const remove = document.createElement("button"); remove.type = "button"; remove.className = "history-action delete-chat";
+    remove.textContent = "×"; remove.title = "Удалить чат"; remove.setAttribute("aria-label", remove.title);
+    remove.dataset.action = "delete"; remove.dataset.chatId = c.id;
+    actions.append(pin, rename, remove); item.append(open, actions); fragment.append(item);
   });
   el.replaceChildren(fragment);
 }
@@ -242,6 +255,28 @@ $("#new").addEventListener("click", fresh); $("#newtop").addEventListener("click
 $("#menu").addEventListener("click", () => $("#sidebar").classList.add("open"));
 $("#close").addEventListener("click", closeSidebar);
 $("#history").addEventListener("click", e => {
+  const actionButton = e.target.closest("[data-action]");
+  if (actionButton) {
+    const item = chats.find(c => c.id === actionButton.dataset.chatId);
+    if (!item) return;
+    const action = actionButton.dataset.action;
+    if (action === "pin") {
+      item.pinned = !item.pinned; item.updated = Date.now(); save(); drawHistory();
+      toast(item.pinned ? "Чат закреплён" : "Чат откреплён");
+    } else if (action === "rename") {
+      const next = prompt("Новое название чата:", item.title || "Новый чат");
+      if (next === null) return;
+      const title = next.trim().slice(0, 80);
+      if (!title) return toast("Название не может быть пустым.");
+      item.title = title; item.updated = Date.now(); save(); drawHistory(); toast("Чат переименован");
+    } else if (action === "delete") {
+      if (!confirm("Удалить чат «" + (item.title || "Новый чат") + "»? Это действие нельзя отменить.")) return;
+      chats = chats.filter(c => c.id !== item.id);
+      if (current === item.id) { if (busy && aborter) aborter.abort(); current = null; }
+      save(); render(); toast("Чат удалён");
+    }
+    return;
+  }
   const button = e.target.closest("[data-chat-id]"); if (!button) return;
   if (busy && aborter) aborter.abort(); current = button.dataset.chatId; render(); closeSidebar();
 });
