@@ -236,8 +236,8 @@ async function generateChatTitle(c) {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ messages: c.messages.slice(0, 2) })
     });
-    if (!response.ok) throw new Error("Не удалось создать название чата.");
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Не удалось создать название чата.");
     if (data.title && chats.some(item => item.id === c.id)) {
       c.title = data.title;
       c.titleGenerated = true;
