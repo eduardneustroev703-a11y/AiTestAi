@@ -13,33 +13,55 @@ app.get("/api/health", (_req, res) => {
 
 app.post("/api/title", async (req, res) => {
   const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey) return res.status(503).json({ error: "Groq не настроен." });
   const titleMessages = Array.isArray(req.body?.messages) ? req.body.messages.slice(0, 2) : [];
-  const conversation = titleMessages.map(m => `${m.role === "assistant" ? "Ответ помощника" : "Сообщение пользователя"}: ${String(m.content || "").slice(0, 1800)}`).join("\n\n").slice(0, 3500);
-  if (!conversation) return res.status(400).json({ error: "Нет сообщений для названия." });
-  try {
-    const upstream = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
-        messages: [
-          { role: "system", content: "Ты создаёшь название диалога. Сформулируй самостоятельное краткое название по сути всей беседы, а не копируй и не перефразируй дословно первое сообщение. Выдели тему или задачу. 2–5 слов, на языке пользователя. Без кавычек, точки, пояснений и слов «чат» или «разговор». Верни только название." },
-          { role: "user", content: conversation }
-        ],
-        stream: false,
-        max_completion_tokens: 40,
-        temperature: 0.3
-      })
-    });
-    if (!upstream.ok) { const details = (await upstream.text()).slice(0, 900); console.error("Groq title error:", upstream.status, details); return res.status(502).json({ error: `Groq (${upstream.status}): ${details}` }); }
-    const data = await upstream.json();
-    const title = String(data.choices?.[0]?.message?.content || "").trim().replace(/^["'«]+|["'»]+$/g, "").replace(/[.?!]+$/g, "").slice(0, 60);
-    if (!title) return res.status(502).json({ error: "Модель не вернула название." });
-    res.json({ title });
-  } catch {
-    res.status(502).json({ error: "Не удалось создать название чата." });
+  const firstUserMessage = String(titleMessages.find(m => m.role !== "assistant")?.content || "").trim();
+  if (!firstUserMessage) return res.status(400).json({ error: "Нет первого сообщения для названия." });
+
+  const fallbackTitle = () => {
+    const cleaned = firstUserMessage
+      .replace(/\[[^\]]*\]/g, " ")
+      .replace(/https?:\/\/\S+/g, " ")
+      .replace(/\s+/g, " ")
+      .replace(/^[\s.,!?—-]+|[\s.,!?—-]+$/g, "");
+    if (!cleaned) return "Новый диалог";
+    const words = cleaned.split(" ");
+    let title = words.slice(0, 7).join(" ");
+    if (title.length > 48) title = title.slice(0, 45).replace(/\s+\S*$/, "") + "…";
+    return title.charAt(0).toLocaleUpperCase("ru-RU") + title.slice(1);
+  };
+
+  const conversation = titleMessages
+    .map(m => `${m.role === "assistant" ? "Ответ помощника" : "Сообщение пользователя"}: ${String(m.content || "").slice(0, 1800)}`)
+    .join("\n\n").slice(0, 3500);
+
+  if (apiKey) {
+    try {
+      const upstream = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
+          messages: [
+            { role: "system", content: "Придумай короткое естественное название диалога по его смыслу, как в ChatGPT. Назови тему или цель беседы, а не повторяй запрос пользователя. 2–6 слов, язык пользователя. Без кавычек, точки, пояснений и слов «чат» или «разговор». Верни только название." },
+            { role: "user", content: conversation }
+          ],
+          stream: false,
+          max_completion_tokens: 256
+        })
+      });
+      if (upstream.ok) {
+        const data = await upstream.json();
+        const rawTitle = data.choices?.[0]?.message?.content || data.choices?.[0]?.message?.reasoning_content || "";
+        const title = String(rawTitle).trim().replace(/^["'«]+|["'»]+$/g, "").replace(/[.?!]+$/g, "").replace(/^Название:\s*/i, "").slice(0, 60);
+        if (title) return res.json({ title });
+      } else {
+        console.error("Groq title error:", upstream.status, (await upstream.text()).slice(0, 500));
+      }
+    } catch (error) {
+      console.error("Title generation failed:", error.message);
+    }
   }
+  return res.json({ title: fallbackTitle(), fallback: true });
 });
 
 app.post("/api/chat", async (req, res) => {
