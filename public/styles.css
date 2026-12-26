@@ -217,3 +217,19 @@ footer{margin-top:11px;font-size:9px;letter-spacing:.04em}
 .auth-footnote{display:flex;align-items:center;justify-content:center;gap:6px;margin:17px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:9px;text-align:center}
 .auth-logout{padding:10px 14px;border:1px solid var(--line);border-radius:10px}
 @media(max-width:520px){.auth-panel{padding:26px 20px 21px;border-radius:23px}.auth-panel h2{font-size:24px}.auth-providers{gap:8px}.auth-providers button,.auth-providers button:first-child{min-height:45px;padding:0 10px;font-size:10px}}
+
+
+/* Chat history actions: pin, rename, delete */
+.history-item{position:relative;display:flex;align-items:center;gap:4px;min-width:0;margin:2px 0;border-radius:11px;transition:background .18s}
+.history-item:hover,.history-item.active{background:var(--soft)}
+.history-open{flex:1;min-width:0;overflow:hidden;padding:10px 8px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:12px;text-align:left;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.history-item.active .history-open{font-weight:650;color:var(--accent)}
+.history-item.pinned .history-open:before{content:"★";margin-right:7px;color:var(--accent)}
+.history-actions{display:flex;align-items:center;gap:1px;padding-right:4px;opacity:0;transition:opacity .16s}
+.history-item:hover .history-actions,.history-item:focus-within .history-actions{opacity:1}
+.history-action{display:grid;place-items:center;width:27px;height:27px;padding:0;border:0;border-radius:7px;background:transparent;color:var(--muted);font-size:14px;cursor:pointer}
+.history-action:hover{background:var(--panel);color:var(--accent)}
+.history-action.delete-chat:hover{color:#d34b60}
+.history-action.pin-chat{font-size:15px}
+@media(hover:none){.history-actions{opacity:1}}
+@media(max-width:760px){.history-actions{opacity:1}.history-action{width:30px;height:30px}}
