@@ -14,8 +14,9 @@ app.get("/api/health", (_req, res) => {
 app.post("/api/title", async (req, res) => {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) return res.status(503).json({ error: "Groq не настроен." });
-  const firstMessage = typeof req.body?.message === "string" ? req.body.message.trim().slice(0, 2000) : "";
-  if (!firstMessage) return res.status(400).json({ error: "Нет первого сообщения." });
+  const titleMessages = Array.isArray(req.body?.messages) ? req.body.messages.slice(0, 2) : [];
+  const conversation = titleMessages.map(m => `${m.role === "assistant" ? "Ответ помощника" : "Сообщение пользователя"}: ${String(m.content || "").slice(0, 1800)}`).join("\n\n").slice(0, 3500);
+  if (!conversation) return res.status(400).json({ error: "Нет сообщений для названия." });
   try {
     const upstream = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
