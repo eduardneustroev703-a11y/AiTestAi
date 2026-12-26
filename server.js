@@ -143,7 +143,6 @@ app.post("/api/chat", async (req, res) => {
   }
 
   const settings = req.body?.settings || {};
-  const censorEnabled = Boolean(settings.censor);
   const responseLength = ["short", "normal", "long"].includes(settings.responseLength) ? settings.responseLength : "normal";
   const responseStyle = ["balanced", "friendly", "professional"].includes(settings.responseStyle) ? settings.responseStyle : "balanced";
   const systemPrompt = `ТВОЯ ЛИЧНОСТЬ И ИМЯ:
@@ -158,7 +157,7 @@ app.post("/api/chat", async (req, res) => {
 Пиши ясно, содержательно и без лишней воды.
 ${responseLength === "short" ? "ДЛИНА ОТВЕТА: отвечай кратко, только самое важное, если пользователь не просит подробностей." : responseLength === "long" ? "ДЛИНА ОТВЕТА: давай подробные, хорошо структурированные ответы с объяснениями и примерами, когда это уместно." : "ДЛИНА ОТВЕТА: выбирай умеренную подробность, отвечай достаточно полно без лишней воды."}
 ${responseStyle === "friendly" ? "ТОН: общайся тепло, дружелюбно и поддерживающе, но без фамильярности." : responseStyle === "professional" ? "ТОН: используй деловой, точный и сдержанный стиль." : "ТОН: используй естественный, спокойный и понятный стиль."}
-${censorEnabled ? "СТИЛЬ ОБЩЕНИЯ: соблюдай цензуру. Не используй мат, обсценную лексику и грубые оскорбления; подбирай нейтральные и уважительные формулировки даже при цитировании, если точная цитата не необходима." : ""}`;
+`;
 
   try {
     const liveNewsContext = await searchLiveNews(userQuestion);
