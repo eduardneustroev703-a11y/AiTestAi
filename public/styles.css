@@ -1097,7 +1097,7 @@ header{
 .message{align-items:flex-start!important}
 .message.user{align-items:flex-end!important}
 .message-actions{
- display:flex!important;align-items:center!important;gap:2px!important;
+ display:flex!important;align-items:center!important;gap:0px!important;
  margin:4px 0 0 0!important;padding:0!important;min-height:28px;
  opacity:.78!important;flex-wrap:wrap
 }
