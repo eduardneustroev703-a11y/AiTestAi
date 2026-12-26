@@ -1033,3 +1033,35 @@ header{
   width:100% !important;
   margin-top:11px !important;
 }
+
+
+/* Clearer, tighter message action toolbar */
+#conversation .messages .message > .message-actions{
+  gap:2px !important;
+  margin-top:3px !important;
+  opacity:1 !important;
+}
+#conversation .messages .message > .message-actions button{
+  width:29px !important;
+  height:29px !important;
+  min-height:29px !important;
+  color:var(--ink) !important;
+  opacity:1 !important;
+  font-size:16px !important;
+  font-weight:600 !important;
+  border-color:color-mix(in srgb,var(--ink) 13%,var(--line)) !important;
+  background:color-mix(in srgb,var(--panel) 94%,var(--soft)) !important;
+  box-shadow:0 1px 3px rgba(20,25,40,.07) !important;
+}
+:root[data-theme="dark"] #conversation .messages .message > .message-actions button{
+  color:#f1f2f7 !important;
+  border-color:#50596b !important;
+  background:#252c39 !important;
+}
+#conversation .messages .message > .message-actions button:hover,
+#conversation .messages .message > .message-actions button:focus-visible{
+  color:var(--accent) !important;
+  border-color:var(--accent) !important;
+  background:var(--soft) !important;
+  box-shadow:0 2px 8px rgba(20,25,40,.12) !important;
+}
