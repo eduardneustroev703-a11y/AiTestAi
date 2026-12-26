@@ -156,3 +156,12 @@ footer{color:var(--muted);opacity:.75}
 .attachment-previews{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 8px}
 .attachment-previews img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
 #attachment{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+
+/* Expanded settings and readable message sizes */
+.settings-panel .setting-row{gap:16px}
+.settings-panel .setting-row>div{min-width:0;flex:1}
+.settings-panel .setting-row select{max-width:145px;min-width:112px}
+:root[data-font-size="small"] .bubble{font-size:13px}
+:root[data-font-size="normal"] .bubble{font-size:15px}
+:root[data-font-size="large"] .bubble{font-size:17px}
+@media(max-width:480px){.settings-panel .setting-row select{max-width:125px;min-width:105px}}
