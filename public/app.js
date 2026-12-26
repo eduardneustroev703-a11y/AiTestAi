@@ -85,7 +85,14 @@ function appendMessage(role, content) {
   const row = document.createElement("div"); row.className = "message " + role;
   const bubble = document.createElement("div"); bubble.className = "bubble";
   bubble.innerHTML = role === "user" ? esc(content) : format(content);
-  row.append(bubble); messages.append(row); return bubble;
+  const actions = document.createElement("div"); actions.className = "message-actions";
+  const copy = document.createElement("button"); copy.type = "button"; copy.textContent = "Копировать"; copy.dataset.messageAction = "copy"; actions.append(copy);
+  if (role === "user") {
+    const edit = document.createElement("button"); edit.type = "button"; edit.textContent = "Изменить"; edit.dataset.messageAction = "edit"; actions.append(edit);
+  } else if (role === "assistant" && content) {
+    const retry = document.createElement("button"); retry.type = "button"; retry.textContent = "Повторить ответ"; retry.dataset.messageAction = "retry"; actions.append(retry);
+  }
+  row.append(bubble, actions); messages.append(row); return bubble;
 }
 function closeSidebar() { $("#sidebar").classList.remove("open"); }
 function fresh() {
@@ -182,7 +189,7 @@ async function ask(text) {
   c.messages.push({ role: "user", content: prompt });
   input.value = ""; input.style.height = "auto";
   attached = null; $("#file").value = ""; setAttachment(null);
-  busy = true; send.disabled = true; send.textContent = "…";
+  busy = true; send.disabled = false; send.textContent = "■"; send.title = "Остановить генерацию";
   welcome.style.display = "none";
   appendMessage("user", prompt);
   const assistantBubble = appendMessage("assistant", "");
@@ -257,11 +264,11 @@ async function ask(text) {
       c.messages.push({ role: "assistant", content: message });
     }
   } finally {
-    busy = false; aborter = null; send.disabled = false; send.textContent = "↑";
+    busy = false; aborter = null; send.disabled = false; send.textContent = "↑"; send.title = "Отправить";
     c.updated = Date.now(); save(); drawHistory(); input.focus();
   }
 }
-$("#form").addEventListener("submit", e => { e.preventDefault(); ask(input.value); });
+$("#form").addEventListener("submit", e => { e.preventDefault(); if (busy) { aborter?.abort(); return; } ask(input.value); });
 input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight,180) + "px"; });
 input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && prefs.enterSend) { e.preventDefault(); $("#form").requestSubmit(); } });
 $("#new").addEventListener("click", fresh); $("#newtop").addEventListener("click", fresh);
@@ -337,10 +344,65 @@ $("#responseLength").addEventListener("change", e => { prefs.responseLength = e.
 $("#responseStyle").addEventListener("change", e => { prefs.responseStyle = e.target.value; savePrefs(); toast("Стиль общения сохранён"); });
 $("#enterSendToggle").addEventListener("change", e => { prefs.enterSend = e.target.checked; savePrefs(); toast(prefs.enterSend ? "Enter отправляет сообщение" : "Enter добавляет новую строку"); });
 messages.addEventListener("click", async e => {
+  const messageAction = e.target.closest("[data-message-action]");
+  if (messageAction) {
+    const row = messageAction.closest(".message"), c = chat();
+    const index = [...messages.querySelectorAll(".message")].indexOf(row);
+    const action = messageAction.dataset.messageAction;
+    if (!c || index < 0 || !c.messages[index]) return;
+    if (action === "copy") {
+      try { await navigator.clipboard.writeText(c.messages[index].content || ""); toast("Сообщение скопировано"); }
+      catch { toast("Браузер не разрешил копирование."); }
+    } else if (action === "edit" && c.messages[index].role === "user") {
+      const next = prompt("Изменить сообщение:", c.messages[index].content || "");
+      if (next === null || !next.trim()) return;
+      if (busy) aborter?.abort();
+      c.messages = c.messages.slice(0, index); save(); render(); ask(next.trim());
+    } else if (action === "retry" && c.messages[index].role === "assistant") {
+      if (busy) return toast("Дождитесь завершения ответа.");
+      const lastUser = [...c.messages].map((m,i)=>({m,i})).reverse().find(x=>x.m.role==="user");
+      if (!lastUser) return;
+      const userText = lastUser.m.content;
+      c.messages = c.messages.slice(0, index);
+      if (c.messages[c.messages.length-1]?.role === "user") c.messages.pop();
+      save(); render(); ask(userText);
+    }
+    return;
+  }
   const button = e.target.closest(".copy-code"); if (!button) return;
   const code = button.closest(".code-wrap")?.querySelector("code")?.textContent || "";
   try { await navigator.clipboard.writeText(code); toast("Код скопирован"); }
   catch { toast("Браузер не разрешил копирование."); }
+});
+$("#exportChat").addEventListener("click", () => {
+  const c = chat();
+  if (!c || !c.messages.length) return toast("Сначала начните переписку.");
+  const markdown = "# " + (c.title || "Переписка Aitheryn") + "\n\n" +
+    c.messages.map(m => (m.role === "user" ? "## Вы" : "## Aitheryn") + "\n\n" + (m.content || "")).join("\n\n---\n\n");
+  const blob = new Blob([markdown], {type:"text/markdown;charset=utf-8"});
+  const url = URL.createObjectURL(blob), link = document.createElement("a");
+  link.href = url; link.download = (c.title || "aitheryn-chat").replace(/[^a-z0-9-]+/gi,"-").slice(0,60) + ".md";
+  document.body.append(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+  toast("Переписка экспортирована");
+});
+$("#voiceInput").addEventListener("click", () => {
+  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Speech) return toast("Голосовой ввод не поддерживается этим браузером.");
+  const recognition = new Speech(); recognition.lang = "ru-RU"; recognition.interimResults = true;
+  let finalText = ""; const button = $("#voiceInput");
+  button.classList.add("recording"); button.querySelector("span").textContent = "Слушаю…";
+  recognition.onresult = event => {
+    let interim = "";
+    for (let i=event.resultIndex;i<event.results.length;i++) {
+      const transcript = event.results[i][0].transcript;
+      if (event.results[i].isFinal) finalText += transcript; else interim += transcript;
+    }
+    input.value = (input.value ? input.value + " " : "") + finalText + interim;
+    input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight,180) + "px";
+  };
+  recognition.onerror = () => toast("Не удалось распознать речь. Проверьте разрешение микрофона.");
+  recognition.onend = () => { button.classList.remove("recording"); button.querySelector("span").textContent = "Голос"; };
+  try { recognition.start(); } catch { toast("Голосовой ввод уже запущен."); }
 });
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => { if (prefs.theme === "system") applyTheme(); });
 
