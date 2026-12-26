@@ -1091,3 +1091,30 @@ header{
   color:var(--accent) !important;
   border-color:transparent !important;background:var(--soft) !important;
 }
+
+
+/* ChatGPT-style message action bar */
+.message{align-items:flex-start!important}
+.message.user{align-items:flex-end!important}
+.message-actions{
+ display:flex!important;align-items:center!important;gap:2px!important;
+ margin:4px 0 0 0!important;padding:0!important;min-height:28px;
+ opacity:.78!important;flex-wrap:wrap
+}
+.message-actions button{
+ appearance:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:28px!important;height:28px!important;min-height:28px!important;padding:5px!important;
+ border:0!important;border-radius:6px!important;background:transparent!important;
+ color:var(--muted)!important;box-shadow:none!important;font-size:0!important;
+ cursor:pointer;transition:background .15s,color .15s,opacity .15s
+}
+.message-actions button svg{
+ width:17px;height:17px;display:block;fill:none;stroke:currentColor;
+ stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round
+}
+.message-actions button:hover,.message-actions button:focus-visible{
+ background:var(--soft)!important;color:var(--ink)!important;outline:none
+}
+.message-actions button.selected{background:var(--soft)!important;color:var(--accent)!important}
+.message:hover .message-actions,.message:focus-within .message-actions{opacity:1!important}
+@media(max-width:760px){.message-actions{opacity:1!important}.message-actions button{width:32px!important;height:32px!important}}
