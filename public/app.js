@@ -97,7 +97,7 @@ function appendMessage(role, content, messageData = null) {
   const actions = document.createElement("div"); actions.className = "message-actions";
   const addAction = (action, label, title = label) => {
     const button = document.createElement("button");
-    const icons = { copy: "▢", edit: "✎", up: "♧", down: "♧", speak: "◖))", retry: "↻" };
+    const icons = { copy: "▢", edit: "✎", up: "👍", down: "👎", speak: "◖))", retry: "↻" };
     button.type = "button"; button.textContent = icons[action] || label;
     button.title = title; button.dataset.tooltip = title;
     button.setAttribute("aria-label", title); button.dataset.messageAction = action;
