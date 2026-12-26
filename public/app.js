@@ -77,20 +77,30 @@ function drawHistory() {
 function render() {
   const c = chat(); messages.replaceChildren();
   welcome.style.display = c && c.messages.length ? "none" : "block";
-  if (c) c.messages.forEach(m => appendMessage(m.role, m.content));
+  if (c) c.messages.forEach(m => appendMessage(m.role, m.content, m));
   drawHistory();
   requestAnimationFrame(() => { const area = $("#conversation"); area.scrollTop = area.scrollHeight; });
 }
-function appendMessage(role, content) {
+function appendMessage(role, content, messageData = null) {
   const row = document.createElement("div"); row.className = "message " + role;
   const bubble = document.createElement("div"); bubble.className = "bubble";
   bubble.innerHTML = role === "user" ? esc(content) : format(content);
   const actions = document.createElement("div"); actions.className = "message-actions";
-  const copy = document.createElement("button"); copy.type = "button"; copy.textContent = "Копировать"; copy.dataset.messageAction = "copy"; actions.append(copy);
+  const addAction = (action, label, title = label) => {
+    const button = document.createElement("button");
+    button.type = "button"; button.textContent = label; button.title = title;
+    button.setAttribute("aria-label", title); button.dataset.messageAction = action;
+    if (messageData?.feedback === action) button.classList.add("selected");
+    actions.append(button); return button;
+  };
+  addAction("copy", "Копировать");
   if (role === "user") {
-    const edit = document.createElement("button"); edit.type = "button"; edit.textContent = "Изменить"; edit.dataset.messageAction = "edit"; actions.append(edit);
+    addAction("edit", "Изменить");
   } else if (role === "assistant") {
-    const retry = document.createElement("button"); retry.type = "button"; retry.textContent = "Повторить ответ"; retry.dataset.messageAction = "retry"; actions.append(retry);
+    addAction("up", "👍", "Хороший ответ");
+    addAction("down", "👎", "Плохой ответ");
+    addAction("speak", "🔊", "Озвучить ответ");
+    addAction("retry", "↻", "Повторить ответ");
   }
   row.append(bubble, actions); messages.append(row); return bubble;
 }
@@ -353,6 +363,19 @@ messages.addEventListener("click", async e => {
     if (action === "copy") {
       try { await navigator.clipboard.writeText(c.messages[index].content || ""); toast("Сообщение скопировано"); }
       catch { toast("Браузер не разрешил копирование."); }
+    } else if ((action === "up" || action === "down") && c.messages[index].role === "assistant") {
+      c.messages[index].feedback = c.messages[index].feedback === action ? null : action;
+      save();
+      row.querySelectorAll('[data-message-action="up"],[data-message-action="down"]').forEach(button => {
+        button.classList.toggle("selected", button.dataset.messageAction === c.messages[index].feedback);
+      });
+      toast(c.messages[index].feedback === "up" ? "Спасибо за оценку!" : c.messages[index].feedback === "down" ? "Спасибо, учтём отзыв." : "Оценка отменена.");
+    } else if (action === "speak" && c.messages[index].role === "assistant") {
+      if (!("speechSynthesis" in window)) return toast("Озвучивание не поддерживается этим браузером.");
+      if (window.speechSynthesis.speaking) { window.speechSynthesis.cancel(); return; }
+      const utterance = new SpeechSynthesisUtterance(c.messages[index].content || "");
+      utterance.lang = "ru-RU"; utterance.rate = 1;
+      window.speechSynthesis.speak(utterance);
     } else if (action === "edit" && c.messages[index].role === "user") {
       const next = prompt("Изменить сообщение:", c.messages[index].content || "");
       if (next === null || !next.trim()) return;
