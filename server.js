@@ -11,113 +11,33 @@ app.get("/api/health", (_req, res) => {
 });
 
 
-function getFalKey() {
-  // Render env values can accidentally contain copied line breaks or spaces.
-  return String(process.env.FAL_KEY || "").replace(/[\s\r\n]+/g, "");
-}
-
-function falErrorMessage(error) {
-  const candidates = [
-    error?.body?.detail,
-    error?.body?.message,
-    error?.response?.data?.detail,
-    error?.response?.data?.message,
-    error?.message,
-    error?.toString?.()
-  ];
-  const message = candidates.find(value => typeof value === "string" && value.trim());
-  return message ? message.slice(0, 900) : "fal.ai не вернул подробности ошибки. Проверьте Render Logs.";
-}
-
-async function runFalImage(endpoint, input) {
-  const { fal } = await import("@fal-ai/client");
-  fal.config({ credentials: getFalKey() });
-  const result = await fal.subscribe(endpoint, { input });
-  return result.data || result;
-}
-
-function detailedImagePrompt(rawPrompt) {
-  return [
-    "Follow the user's brief with high visual fidelity.",
-    "Prioritize the exact requested subject count, identity, pose, spatial relationships, proportions, camera angle, perspective, materials, color palette, lighting, and background.",
-    "Do not invent extra subjects, props, logos, labels, borders, captions, or watermarks.",
-    "If the user requests text in the image, reproduce the requested wording, spelling, capitalization, and placement exactly; do not add other text.",
-    "Keep the composition coherent and all important requested details visible.",
-    "User's exact brief: " + rawPrompt
-  ].join("\n\n");
-}
-
-const imageRatios = new Set(["auto","21:9","16:9","3:2","4:3","5:4","1:1","4:5","3:4","2:3","9:16"]);
-function validateImageInputs(images) {
-  if (!Array.isArray(images) || images.length < 1 || images.length > 3) throw new Error("Прикрепите от 1 до 3 фотографий.");
-  const accepted = [];
-  let total = 0;
-  for (const value of images) {
-    if (typeof value !== "string") throw new Error("Некорректное изображение.");
-    const match = value.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
-    if (!match) throw new Error("Поддерживаются только JPG, PNG и WebP.");
-    const bytes = Buffer.from(match[2], "base64");
-    total += bytes.length;
-    if (bytes.length > 8 * 1024 * 1024 || total > 10 * 1024 * 1024) throw new Error("Размер фотографий слишком большой (максимум 10 МБ суммарно).");
-    accepted.push({ bytes, mime: match[1] });
-  }
-  return accepted;
-}
-
-app.post("/api/generate-image", async (req, res) => {
-  if (!getFalKey()) return res.status(503).json({ error: "Добавьте FAL_KEY в Environment на Render." });
-  const rawPrompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
-  if (rawPrompt.length < 3 || rawPrompt.length > 3000) return res.status(400).json({ error: "Опишите изображение (от 3 до 3000 символов)." });
-  const aspectRatio = imageRatios.has(req.body?.aspectRatio) ? req.body.aspectRatio : "4:3";
+app.post("/api/title", async (req, res) => {
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) return res.status(503).json({ error: "Groq не настроен." });
+  const firstMessage = typeof req.body?.message === "string" ? req.body.message.trim().slice(0, 2000) : "";
+  if (!firstMessage) return res.status(400).json({ error: "Нет первого сообщения." });
   try {
-    const data = await runFalImage("google/nano-banana-3", {
-      prompt: detailedImagePrompt(rawPrompt),
-      num_images: 1,
-      aspect_ratio: aspectRatio,
-      output_format: "png",
-      resolution: "2K",
-      thinking_level: "high",
-      safety_tolerance: "4"
+    const upstream = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
+        messages: [
+          { role: "system", content: "Придумай короткое название для чата по первому сообщению пользователя. 2–6 слов, на языке пользователя. Без кавычек, точки, пояснений и слов «чат» или «разговор». Верни только название." },
+          { role: "user", content: firstMessage }
+        ],
+        stream: false,
+        max_completion_tokens: 40,
+        temperature: 0.3
+      })
     });
-    const image = data.images?.[0];
-    if (!image?.url || !image.url.startsWith("https://")) throw new Error("Генератор не вернул готовое изображение.");
-    res.json({ imageUrl: image.url, width: image.width || null, height: image.height || null, seed: data.seed || null, prompt: data.prompt || rawPrompt });
-  } catch (error) {
-    console.error("Image generation failed:", { message: falErrorMessage(error), status: error?.status || error?.statusCode || null, body: error?.body || null });
-    res.status(502).json({ error: falErrorMessage(error) });
-  }
-});
-
-app.post("/api/edit-image", async (req, res) => {
-  if (!process.env.FAL_KEY) return res.status(503).json({ error: "Добавьте FAL_KEY в Environment на Render." });
-  const rawPrompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
-  if (rawPrompt.length < 3 || rawPrompt.length > 3000) return res.status(400).json({ error: "Опишите, что нужно изменить (от 3 до 3000 символов)." });
-  try {
-    const sources = validateImageInputs(req.body?.images);
-    const { fal } = await import("@fal-ai/client");
-    fal.config({ credentials: getFalKey() });
-    const imageUrls = await Promise.all(sources.map(async (source, index) => {
-      const blob = new Blob([source.bytes], { type: source.mime });
-      Object.defineProperty(blob, "name", { value: `reference-${index + 1}.${source.mime === "image/png" ? "png" : source.mime === "image/webp" ? "webp" : "jpg"}` });
-      return fal.storage.upload(blob);
-    }));
-    const ratio = imageRatios.has(req.body?.aspectRatio) ? req.body.aspectRatio : "auto";
-    const data = await runFalImage("google/nano-banana-3/edit", {
-      prompt: "Edit the supplied reference image(s) according to this exact instruction. Preserve all parts not mentioned by the user, including identity, framing, composition, and important details. Do not add unrelated elements. User instruction: " + rawPrompt,
-      image_urls: imageUrls,
-      num_images: 1,
-      aspect_ratio: ratio,
-      output_format: "png",
-      resolution: "2K",
-      thinking_level: "high",
-      safety_tolerance: "4"
-    });
-    const image = data.images?.[0];
-    if (!image?.url || !image.url.startsWith("https://")) throw new Error("Модель редактирования не вернула готовое изображение.");
-    res.json({ imageUrl: image.url, width: image.width || null, height: image.height || null, prompt: data.prompt || rawPrompt });
-  } catch (error) {
-    console.error("Image editing failed:", { message: falErrorMessage(error), status: error?.status || error?.statusCode || null, body: error?.body || null });
-    res.status(502).json({ error: falErrorMessage(error) });
+    if (!upstream.ok) return res.status(502).json({ error: "Не удалось создать название." });
+    const data = await upstream.json();
+    const title = String(data.choices?.[0]?.message?.content || "").trim().replace(/^["'«]+|["'»]+$/g, "").replace(/[.?!]+$/g, "").slice(0, 60);
+    if (!title) return res.status(502).json({ error: "Модель не вернула название." });
+    res.json({ title });
+  } catch {
+    res.status(502).json({ error: "Не удалось создать название чата." });
   }
 });
 
