@@ -85,6 +85,15 @@ function appendMessage(role, content, messageData = null) {
   const row = document.createElement("div"); row.className = "message " + role;
   const bubble = document.createElement("div"); bubble.className = "bubble";
   bubble.innerHTML = role === "user" ? esc(content) : format(content);
+  if (role === "user" && Array.isArray(messageData?.previewImages) && messageData.previewImages.length) {
+    const gallery = document.createElement("div"); gallery.className = "message-image-gallery";
+    messageData.previewImages.forEach((url, index) => {
+      const img = document.createElement("img"); img.src = url;
+      img.alt = "Прикреплённое изображение " + (index + 1);
+      img.loading = "lazy"; gallery.append(img);
+    });
+    bubble.append(gallery);
+  }
   const actions = document.createElement("div"); actions.className = "message-actions";
   const addAction = (action, label, title = label) => {
     const button = document.createElement("button");
@@ -187,21 +196,39 @@ $("#file").addEventListener("change", async e => {
     setAttachment(attached);
   } catch (error) { attached = null; e.target.value = ""; setAttachment(null); toast(error.message || "Не удалось прочитать файл."); }
 });
+async function makeMessagePreviews(dataUrls) {
+  const previews = [];
+  for (const url of dataUrls.slice(0, 3)) {
+    try {
+      const image = new Image();
+      image.src = url;
+      await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = reject; });
+      const scale = Math.min(1, 560 / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+      previews.push(canvas.toDataURL("image/jpeg", .55));
+    } catch {}
+  }
+  return previews;
+}
 async function ask(text) {
   if (busy || (!text.trim() && !attached)) return;
   const userText = text.trim();
   const mediaImages = attached?.images || [];
+  const previewImages = mediaImages.length ? await makeMessagePreviews(mediaImages) : [];
   let c = chat();
   if (!c) { c = { id: Date.now().toString(36), title: "Новый чат", messages: [], updated: Date.now() }; chats.push(c); current = c.id; }
   let prompt = userText;
   if (attached?.content) prompt += (prompt ? "\n\n" : "") + "[Содержимое файла " + attached.name + "]\n" + attached.content + "\n[Конец файла]";
   else if (attached?.images?.length) prompt += (prompt ? "\n\n" : "") + "[Прикреплён файл: " + attached.name + ". Изучи изображение или кадры видео.]";
-  c.messages.push({ role: "user", content: prompt });
+  c.messages.push({ role: "user", content: prompt, ...(previewImages.length ? { previewImages } : {}) });
   input.value = ""; input.style.height = "auto";
   attached = null; $("#file").value = ""; setAttachment(null);
   busy = true; send.disabled = false; send.textContent = "■"; send.title = "Остановить генерацию";
   welcome.style.display = "none";
-  appendMessage("user", prompt);
+  appendMessage("user", prompt, { previewImages });
   const assistantBubble = appendMessage("assistant", "");
   const assistantRow = assistantBubble.closest(".message");
   assistantRow.classList.add("generating");
