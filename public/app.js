@@ -287,7 +287,7 @@ messages.addEventListener("click", async e => {
 });
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => { if (prefs.theme === "system") applyTheme(); });
 
-let authClient = null, authMode = "login", authUser = null;
+let authClient = null, authMode = "login", authUser = null, authConfigured = false;
 const authPanel = $("#authPanel"), authMessage = $("#authMessage"), accountButton = $("#accountButton");
 function showAuthMessage(message, type="") { authMessage.textContent = message; authMessage.className = "auth-message" + (type ? " " + type : ""); }
 function updateAccountUI(user) {
@@ -301,7 +301,7 @@ function updateAccountUI(user) {
   $("#authLogout").hidden = !user;
   $(".auth-description").textContent = user ? (user.email || "Вы вошли в аккаунт") : "Войдите, чтобы пользоваться личным аккаунтом.";
 }
-function openAuth() { authPanel.hidden = false; showAuthMessage(""); updateAccountUI(authUser); }
+function openAuth() { authPanel.hidden = false; showAuthMessage(authConfigured ? "" : "Авторизация ещё не подключена. Добавьте SUPABASE_URL и SUPABASE_ANON_KEY в Render Environment.", authConfigured ? "" : "error"); updateAccountUI(authUser); }
 function closeAuth() { authPanel.hidden = true; }
 function setAuthMode(mode) {
   authMode = mode;
@@ -321,7 +321,7 @@ async function initAuth() {
       showAuthMessage("Авторизация пока не настроена. Добавьте SUPABASE_URL и SUPABASE_ANON_KEY в Render Environment.", "error");
       return;
     }
-    authClient = window.supabase.createClient(config.url, config.anonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+    authConfigured = true;\n    authClient = window.supabase.createClient(config.url, config.anonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     const { data } = await authClient.auth.getSession();
     updateAccountUI(data.session?.user);
     authClient.auth.onAuthStateChange((_event, session) => updateAccountUI(session?.user));
