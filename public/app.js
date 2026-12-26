@@ -144,7 +144,7 @@ async function ask(text) {
   const userText = text.trim();
   const mediaImages = attached?.images || [];
   let c = chat();
-  if (!c) { c = { id: Date.now().toString(36), title: (userText || attached.name).slice(0,42), messages: [], updated: Date.now() }; chats.push(c); current = c.id; }
+  if (!c) { c = { id: Date.now().toString(36), title: "Новый чат", messages: [], updated: Date.now() }; chats.push(c); current = c.id; }
   let prompt = userText;
   if (attached?.content) prompt += (prompt ? "\n\n" : "") + "[Содержимое файла " + attached.name + "]\n" + attached.content + "\n[Конец файла]";
   else if (attached?.images?.length) prompt += (prompt ? "\n\n" : "") + "[Прикреплён файл: " + attached.name + ". Изучи изображение или кадры видео.]";
@@ -199,7 +199,7 @@ async function ask(text) {
     else paint();
     if (!full && !pending) full = assistantBubble.textContent || "";
     c.messages.push({ role: "assistant", content: full });
-    if (c.messages.filter(m => m.role === "user").length === 1 && !c.titleGenerated) await generateChatTitle(c, prompt);
+    if (c.messages.filter(m => m.role === "user").length === 1 && !c.titleGenerated) await generateChatTitle(c);
   } catch (error) {
     if (error.name === "AbortError") {
       if (full || pending) { paint(); full += pending; c.messages.push({ role: "assistant", content: full }); }
@@ -230,13 +230,13 @@ $("#clear").addEventListener("click", () => {
 document.querySelector(".suggestions").addEventListener("click", e => {
   const button = e.target.closest("[data-prompt]"); if (button) ask(button.dataset.prompt);
 });
-async function generateChatTitle(c, firstMessage) {
+async function generateChatTitle(c) {
   try {
     const response = await fetch("/api/title", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: firstMessage })
+      body: JSON.stringify({ messages: c.messages.slice(0, 2) })
     });
-    if (!response.ok) return;
+    if (!response.ok) throw new Error("Не удалось создать название чата.");
     const data = await response.json();
     if (data.title && chats.some(item => item.id === c.id)) {
       c.title = data.title;
