@@ -1,0 +1,27 @@
+{
+  "id": "/",
+  "name": "Aitheryn — ИИ-помощник",
+  "short_name": "Aitheryn",
+  "description": "Ваш ИИ-помощник для вопросов, идей, текстов и повседневных задач.",
+  "lang": "ru",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#faf9f6",
+  "theme_color": "#faf9f6",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
