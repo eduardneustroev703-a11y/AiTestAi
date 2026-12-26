@@ -6,7 +6,7 @@ let chats = [];
 try { chats = JSON.parse(localStorage.getItem(KEY) || "[]"); if (!Array.isArray(chats)) chats = []; } catch {}
 let prefs = { theme: "light", censor: false };
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREFS) || "{}") }; } catch {}
-let current = null, busy = false, aborter = null, attached = null, streamFrame = 0, imageMode = false;
+let current = null, busy = false, aborter = null, attached = null, streamFrame = 0;
 const messages = $("#messages"), welcome = $("#welcome"), input = $("#prompt"), send = $("#send");
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(chats)); } catch { toast("Не удалось сохранить историю: заполнено хранилище браузера."); } };
 function savePrefs() { try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch {} applyTheme(); }
@@ -46,7 +46,7 @@ function drawHistory() {
 function render() {
   const c = chat(); messages.replaceChildren();
   welcome.style.display = c && c.messages.length ? "none" : "block";
-  if (c) c.messages.forEach(m => { const bubble = appendMessage(m.role, m.content); if (m.imageUrl) addGeneratedImage(bubble, m.imageUrl); });
+  if (c) c.messages.forEach(m => appendMessage(m.role, m.content));
   drawHistory();
   requestAnimationFrame(() => { const area = $("#conversation"); area.scrollTop = area.scrollHeight; });
 }
@@ -139,55 +139,6 @@ $("#file").addEventListener("change", async e => {
     setAttachment(attached);
   } catch (error) { attached = null; e.target.value = ""; setAttachment(null); toast(error.message || "Не удалось прочитать файл."); }
 });
-function addGeneratedImage(bubble, url) {
-  const safe = new URL(url);
-  if (safe.protocol !== "https:") return;
-  const link = document.createElement("a"); link.href = safe.href; link.target = "_blank"; link.rel = "noopener noreferrer";
-  const img = document.createElement("img"); img.src = safe.href; img.alt = "Созданное ИИ изображение"; img.loading = "lazy"; img.className = "generated-image";
-  link.append(img);
-  const download = document.createElement("a"); download.href = safe.href; download.target = "_blank"; download.rel = "noopener noreferrer"; download.textContent = "Открыть / сохранить изображение"; download.className = "image-download";
-  bubble.append(document.createElement("br"), link, document.createElement("br"), download);
-}
-async function generateImage(text) {
-  if (busy || !text.trim()) return;
-  const prompt = text.trim();
-  const sourceImages = attached?.images || [];
-  let c = chat();
-  if (!c) { c = { id: Date.now().toString(36), title: prompt.slice(0,42), messages: [], updated: Date.now() }; chats.push(c); current = c.id; }
-  c.messages.push({ role:"user", content:(sourceImages.length ? "Изменить изображение: " : "Создать изображение: ") + prompt });
-  input.value = ""; input.style.height = "auto";
-  attached = null; $("#file").value = ""; setAttachment(null);
-  busy = true; send.disabled = true; send.textContent = "…"; welcome.style.display = "none";
-  appendMessage("user", (sourceImages.length ? "✎ Изменить изображение: " : "✧ Создать изображение: ") + prompt);
-  const bubble = appendMessage("assistant", "Готовлю изображение… Это может занять некоторое время.");
-  try {
-    const response = await fetch(sourceImages.length ? "/api/edit-image" : "/api/generate-image", {
-      method:"POST", headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({ prompt, aspectRatio:$("#imageRatio").value, images:sourceImages })
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Не удалось создать изображение.");
-    bubble.textContent = "Готово! Изображение создано.";
-    addGeneratedImage(bubble, data.imageUrl);
-    c.messages.push({ role:"assistant", content:"Готово! Изображение создано.", imageUrl:data.imageUrl });
-  } catch (error) {
-    bubble.textContent = error.message || "Ошибка генерации.";
-    c.messages.push({ role:"assistant", content:bubble.textContent });
-    toast(bubble.textContent);
-  } finally {
-    busy = false; send.disabled = false; send.textContent = "↑";
-    c.updated = Date.now(); save(); drawHistory(); input.focus();
-  }
-}
-$("#imageModeBtn").addEventListener("click", () => {
-  imageMode = !imageMode;
-  $("#imageModeBtn").classList.toggle("active", imageMode);
-  $("#imageModeBtn").setAttribute("aria-pressed", String(imageMode));
-  $("#imageRatio").hidden = !imageMode;
-  input.placeholder = imageMode ? "Опишите изображение как можно точнее..." : "Напишите сообщение AiTestAi...";
-  if (imageMode) toast("Режим создания изображений включён");
-});
-
 async function ask(text) {
   if (busy || (!text.trim() && !attached)) return;
   const userText = text.trim();
@@ -248,6 +199,7 @@ async function ask(text) {
     else paint();
     if (!full && !pending) full = assistantBubble.textContent || "";
     c.messages.push({ role: "assistant", content: full });
+    if (c.messages.filter(m => m.role === "user").length === 1 && !c.titleGenerated) await generateChatTitle(c, prompt);
   } catch (error) {
     if (error.name === "AbortError") {
       if (full || pending) { paint(); full += pending; c.messages.push({ role: "assistant", content: full }); }
@@ -262,7 +214,7 @@ async function ask(text) {
     c.updated = Date.now(); save(); drawHistory(); input.focus();
   }
 }
-$("#form").addEventListener("submit", e => { e.preventDefault(); if (imageMode) generateImage(input.value); else ask(input.value); });
+$("#form").addEventListener("submit", e => { e.preventDefault(); ask(input.value); });
 input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight,180) + "px"; });
 input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#form").requestSubmit(); } });
 $("#new").addEventListener("click", fresh); $("#newtop").addEventListener("click", fresh);
@@ -278,6 +230,22 @@ $("#clear").addEventListener("click", () => {
 document.querySelector(".suggestions").addEventListener("click", e => {
   const button = e.target.closest("[data-prompt]"); if (button) ask(button.dataset.prompt);
 });
+async function generateChatTitle(c, firstMessage) {
+  try {
+    const response = await fetch("/api/title", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: firstMessage })
+    });
+    if (!response.ok) return;
+    const data = await response.json();
+    if (data.title && chats.some(item => item.id === c.id)) {
+      c.title = data.title;
+      c.titleGenerated = true;
+      c.updated = Date.now();
+      save(); drawHistory();
+    }
+  } catch {}
+}
 function openSettings() { $("#settingsPanel").hidden = false; }
 function closeSettings() { $("#settingsPanel").hidden = true; }
 $("#settings").addEventListener("click", openSettings); $("#settingsTop").addEventListener("click", openSettings);
