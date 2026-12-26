@@ -205,7 +205,7 @@ ${responseStyle === "friendly" ? "ТОН: общайся тепло, друже�
         const headerSeconds = parseDuration(retryHeader) ??
           parseDuration(isTokenLimit ? resetTokens : resetRequests) ??
           parseDuration(isTokenLimit ? resetRequests : resetTokens);
-        const retrySeconds = Math.max(1, Math.ceil(headerSeconds ?? (retryMatch ? Number(retryMatch[1]) : 0))) || null;
+        const rawRetrySeconds = headerSeconds ?? (retryMatch ? Number(retryMatch[1]) : null);\n        const retrySeconds = rawRetrySeconds == null ? null : Math.max(1, Math.ceil(rawRetrySeconds));
         const message = isTokenLimit
           ? "Aitheryn временно достиг лимита обработки текста (токенов) на стороне ИИ-провайдера."
           : "Aitheryn временно достиг лимита запросов к ИИ-провайдеру.";
