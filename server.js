@@ -10,6 +10,42 @@ app.get("/api/health", (_req, res) => {
   res.json({ ok: true, configured: Boolean(process.env.GROQ_API_KEY), provider: "Groq" });
 });
 
+
+
+// Live news context from Google News RSS; no additional API key required.
+function decodeXml(value) {
+  return String(value || "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'");
+}
+function rssText(xml, tag) {
+  const match = xml.match(new RegExp("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + tag + ">", "i"));
+  return match ? decodeXml(match[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()) : "";
+}
+async function searchLiveNews(question) {
+  const q = String(question || "").trim().slice(0, 350);
+  if (!q || !/(новост|событи|сейчас|сегодня|вчера|последн|актуальн|свеж|произошл|202[5-7]|\bnews\b|\blatest\b|\btoday\b|\bcurrent\b|\b202[5-7]\b)/i.test(q)) return "";
+  try {
+    const url = "https://news.google.com/rss/search?q=" + encodeURIComponent(q) + "&hl=ru&gl=LV&ceid=LV:ru";
+    const response = await fetch(url, { headers: { "User-Agent": "Aitheryn/1.0 news-reader" }, signal: AbortSignal.timeout(7000) });
+    if (!response.ok) return "";
+    const xml = await response.text();
+    const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)].slice(0, 6);
+    const results = items.map((match, index) => {
+      const item = match[1];
+      const title = rssText(item, "title");
+      const link = rssText(item, "link");
+      const date = rssText(item, "pubDate");
+      const source = rssText(item, "source");
+      const description = rssText(item, "description").slice(0, 420);
+      return title ? (index + 1) + ". " + title + (source ? " — " + source : "") + (date ? " (" + date + ")" : "") + (description ? "\n   " + description : "") + (link ? "\n   Ссылка: " + link : "") : "";
+    }).filter(Boolean);
+    if (!results.length) return "";
+    return "АКТУАЛЬНЫЕ МАТЕРИАЛЫ ИЗ ПОИСКА НОВОСТЕЙ (Google News RSS). Используй их как свежие источники, проверяй даты и отвечай только в пределах того, что они подтверждают. Обязательно указывай ссылки на использованные публикации. Не выдавай заголовки за полностью проверенные факты; если источники расходятся, сообщи об этом. Если результатов недостаточно, честно скажи, что поиск не дал надёжного подтверждения.\n" + results.join("\n\n");
+  } catch (error) {
+    console.warn("Live news search unavailable:", error.message);
+    return "";
+  }
+}
+
 app.post("/api/title", async (req, res) => {
   const apiKey = process.env.GROQ_API_KEY;
   const titleMessages = Array.isArray(req.body?.messages) ? req.body.messages.slice(0, 2) : [];
@@ -85,6 +121,7 @@ app.post("/api/chat", async (req, res) => {
     return res.status(400).json({ error: "Последнее сообщение должно быть от пользователя." });
   }
 
+  const userQuestion = String(messages[messages.length - 1]?.content || "");
   const images = Array.isArray(req.body?.images) ? req.body.images : [];
   if (images.length > 3) return res.status(400).json({ error: "Можно отправить не более трёх изображений или кадров видео." });
   const imageBytes = images.reduce((sum, item) => sum + (typeof item === "string" ? item.length : 0), 0);
@@ -123,6 +160,7 @@ ${responseStyle === "friendly" ? "ТОН: общайся тепло, друже�
 ${censorEnabled ? "СТИЛЬ ОБЩЕНИЯ: соблюдай цензуру. Не используй мат, обсценную лексику и грубые оскорбления; подбирай нейтральные и уважительные формулировки даже при цитировании, если точная цитата не необходима." : ""}`;
 
   try {
+    const liveNewsContext = await searchLiveNews(userQuestion);
     const model = validImages.length ? "qwen/qwen3.8-27b" : (process.env.GROQ_MODEL || "openai/gpt-oss-120b");
     const upstream = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
@@ -133,7 +171,7 @@ ${censorEnabled ? "СТИЛЬ ОБЩЕНИЯ: соблюдай цензуру. �
       },
       body: JSON.stringify({
         model,
-        messages: [{ role: "system", content: systemPrompt }, ...safeMessages],
+        messages: [{ role: "system", content: systemPrompt }, ...(liveNewsContext ? [{ role: "system", content: liveNewsContext }] : []), ...safeMessages],
         stream: true,
         max_completion_tokens: 8192,
         temperature: 0.6
