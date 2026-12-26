@@ -10,14 +10,6 @@ app.get("/api/health", (_req, res) => {
   res.json({ ok: true, configured: Boolean(process.env.GROQ_API_KEY), provider: "Groq" });
 });
 
-app.get("/api/auth-config", (_req, res) => {
-  const url = process.env.SUPABASE_URL || "";
-  const anonKey = process.env.SUPABASE_ANON_KEY || "";
-  res.setHeader("Cache-Control", "no-store");
-  res.json({ configured: Boolean(url && anonKey), url, anonKey });
-});
-
-
 app.post("/api/title", async (req, res) => {
   const apiKey = process.env.GROQ_API_KEY;
   const titleMessages = Array.isArray(req.body?.messages) ? req.body.messages.slice(0, 2) : [];
