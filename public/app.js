@@ -466,5 +466,32 @@ $("#voiceInput").addEventListener("click", () => {
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => { if (prefs.theme === "system") applyTheme(); });
 
 applyTheme(); render();
+
+// Установка Aitheryn как приложения и офлайн-оболочка.
+let deferredInstallPrompt = null;
+const installButton = $("#installApp");
+window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  installButton?.classList.add("install-ready");
+});
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  installButton?.classList.remove("install-ready");
+  toast("Aitheryn установлено на устройство.");
+});
+installButton?.addEventListener("click", async () => {
+  if (!deferredInstallPrompt) {
+    toast("В меню браузера выберите «Добавить на главный экран» или «Установить приложение».");
+    return;
+  }
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  installButton.classList.remove("install-ready");
+});
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+}
 fetch("/api/health").then(r => r.json()).then(data => { if (!data.configured) toast("Добавьте GROQ_API_KEY в Environment на Render."); }).catch(() => {});
 })();
