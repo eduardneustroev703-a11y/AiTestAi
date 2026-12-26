@@ -917,3 +917,11 @@ header{
 .message-actions button:hover{border-color:var(--accent);color:var(--accent);background:var(--soft)}
 .voice-btn.recording{border-color:#d45e75;color:#c34d68;background:color-mix(in srgb,#d45e75 10%,var(--panel))}
 @media(max-width:760px){.message-actions{opacity:1}.message-actions button{padding:6px 9px}}
+
+/* Message toolbar — compact actions under each message */
+.message-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:9px 0 0 1px;opacity:.72;transition:opacity .18s}
+.message:hover .message-actions,.message:focus-within .message-actions{opacity:1}
+.message-actions button{display:inline-flex;align-items:center;justify-content:center;min-height:29px;padding:5px 8px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--muted);font-size:11px;cursor:pointer;transition:background .16s,border-color .16s,color .16s}
+.message-actions button:hover{border-color:var(--line);background:var(--panel);color:var(--ink)}
+.message-actions button.selected{border-color:color-mix(in srgb,var(--accent) 35%,var(--line));background:var(--soft);color:var(--accent)}
+@media(max-width:760px){.message-actions{opacity:1}.message-actions button{min-height:32px;padding:6px 9px}}
