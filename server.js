@@ -32,7 +32,7 @@ app.post("/api/title", async (req, res) => {
         temperature: 0.3
       })
     });
-    if (!upstream.ok) return res.status(502).json({ error: "Не удалось создать название." });
+    if (!upstream.ok) { const details = (await upstream.text()).slice(0, 900); console.error("Groq title error:", upstream.status, details); return res.status(502).json({ error: `Groq (${upstream.status}): ${details}` }); }
     const data = await upstream.json();
     const title = String(data.choices?.[0]?.message?.content || "").trim().replace(/^["'«]+|["'»]+$/g, "").replace(/[.?!]+$/g, "").slice(0, 60);
     if (!title) return res.status(502).json({ error: "Модель не вернула название." });
