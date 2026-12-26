@@ -908,3 +908,12 @@ header{
   .biglogo{width:59px;height:59px}
   .suggestions button{min-height:72px}
 }
+
+
+/* Useful chat actions */
+.message-actions{display:flex;gap:7px;flex-wrap:wrap;margin:7px 0 0 2px;opacity:.72;transition:opacity .18s}
+.message:hover .message-actions,.message:focus-within .message-actions{opacity:1}
+.message-actions button{border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--muted);padding:5px 8px;font-size:10px;cursor:pointer}
+.message-actions button:hover{border-color:var(--accent);color:var(--accent);background:var(--soft)}
+.voice-btn.recording{border-color:#d45e75;color:#c34d68;background:color-mix(in srgb,#d45e75 10%,var(--panel))}
+@media(max-width:760px){.message-actions{opacity:1}.message-actions button{padding:6px 9px}}
