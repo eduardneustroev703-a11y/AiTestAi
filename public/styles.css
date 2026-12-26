@@ -940,3 +940,47 @@ header{
   .message-image-gallery{gap:6px}
   .message-image-gallery img{max-width:100%;max-height:280px}
 }
+
+
+/* Message content and action icons are stacked vertically */
+.message{
+  display:flex;flex-direction:column;align-items:flex-start;gap:0;width:100%
+}
+.message.user{align-items:flex-end}
+.message .bubble{width:fit-content;max-width:min(760px,94%)}
+.message.user .bubble{max-width:min(690px,88%)}
+.message-actions{
+  display:flex;flex-direction:row;align-items:center;justify-content:flex-start;
+  gap:4px;flex-wrap:wrap;width:fit-content;margin:8px 0 0 2px;
+  opacity:.88;overflow:visible
+}
+.message.user .message-actions{align-self:flex-end;margin-right:2px}
+.message-actions button{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;
+  width:31px;height:30px;min-height:30px;padding:0;border:1px solid transparent;
+  border-radius:8px;background:transparent;color:#626777;font-size:15px;
+  line-height:1;cursor:pointer;transition:background .16s,border-color .16s,color .16s
+}
+:root[data-theme="dark"] .message-actions button{color:#d5d8e2}
+.message-actions button:hover,.message-actions button:focus-visible{
+  border-color:var(--line);background:var(--soft);color:var(--ink);outline:none
+}
+.message-actions button.selected{
+  border-color:color-mix(in srgb,var(--accent) 35%,var(--line));
+  background:var(--soft);color:var(--accent)
+}
+.message-actions button::after{
+  content:attr(data-tooltip);position:absolute;left:50%;bottom:calc(100% + 8px);
+  transform:translate(-50%,4px);padding:5px 8px;border-radius:6px;
+  background:#242633;color:#fff;font-size:10px;font-weight:500;line-height:1.2;
+  white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;
+  box-shadow:0 4px 12px rgba(0,0,0,.18);transition:opacity .14s,transform .14s,visibility .14s;
+  z-index:20
+}
+.message-actions button:hover::after,.message-actions button:focus-visible::after{
+  opacity:1;visibility:visible;transform:translate(-50%,0)
+}
+@media(max-width:760px){
+  .message-actions{opacity:1}
+  .message-actions button{width:33px;height:32px;min-height:32px}
+}
