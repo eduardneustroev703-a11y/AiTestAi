@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://aitestai-8wzj.onrender.com/sitemap.xml
