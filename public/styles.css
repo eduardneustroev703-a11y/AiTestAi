@@ -984,3 +984,52 @@ header{
   .message-actions{opacity:1}
   .message-actions button{width:33px;height:32px;min-height:32px}
 }
+
+
+/* Hard override: action icons must always sit below the complete message */
+#conversation .messages .message{
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:flex-start !important;
+  justify-content:flex-start !important;
+  width:100% !important;
+  min-width:0 !important;
+  gap:0 !important;
+}
+#conversation .messages .message > .bubble{
+  display:block !important;
+  position:relative !important;
+  float:none !important;
+  width:auto !important;
+  max-width:min(760px,94%) !important;
+  order:1 !important;
+}
+#conversation .messages .message > .message-actions{
+  display:flex !important;
+  position:static !important;
+  inset:auto !important;
+  float:none !important;
+  flex:0 0 auto !important;
+  order:2 !important;
+  align-self:flex-start !important;
+  width:auto !important;
+  margin:8px 0 0 2px !important;
+  transform:none !important;
+}
+#conversation .messages .message.user{
+  align-items:flex-end !important;
+}
+#conversation .messages .message.user > .bubble{
+  max-width:min(690px,88%) !important;
+}
+#conversation .messages .message.user > .message-actions{
+  align-self:flex-end !important;
+  margin-right:2px !important;
+}
+#conversation .messages .message .message-image-gallery{
+  display:flex !important;
+  position:static !important;
+  flex-wrap:wrap !important;
+  width:100% !important;
+  margin-top:11px !important;
+}
