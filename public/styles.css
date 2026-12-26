@@ -165,3 +165,20 @@ footer{color:var(--muted);opacity:.75}
 :root[data-font-size="normal"] .bubble{font-size:15px}
 :root[data-font-size="large"] .bubble{font-size:17px}
 @media(max-width:480px){.settings-panel .setting-row select{max-width:125px;min-width:105px}}
+
+
+/* Premium live generation state */
+.message.generating .bubble{min-height:44px;display:flex;align-items:center}
+.thinking-indicator{display:inline-flex;align-items:center;gap:10px;padding:8px 13px 8px 9px;border:1px solid color-mix(in srgb,var(--accent) 18%,var(--line));border-radius:999px;background:linear-gradient(110deg,var(--panel),var(--soft),var(--panel));background-size:220% 100%;animation:thinkingSurface 2.2s ease-in-out infinite;box-shadow:0 5px 22px color-mix(in srgb,var(--accent) 9%,transparent)}
+.thinking-orb{width:13px;height:13px;flex:none;border-radius:50%;background:conic-gradient(from 0deg,#8f83ff,#5d4ce0,#b8adff,#8f83ff);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 10%,transparent),0 0 15px color-mix(in srgb,var(--accent) 45%,transparent);animation:thinkingSpin 1.35s linear infinite,thinkingPulse 1.7s ease-in-out infinite}
+.thinking-label{font-size:12px;font-weight:650;letter-spacing:.01em;color:var(--ink)}
+.thinking-dots{display:inline-flex;align-items:center;gap:3px;margin-left:1px}
+.thinking-dots i{width:4px;height:4px;border-radius:50%;background:var(--accent);opacity:.35;animation:thinkingDot 1.05s ease-in-out infinite}
+.thinking-dots i:nth-child(2){animation-delay:.15s}.thinking-dots i:nth-child(3){animation-delay:.3s}
+.message.generating .bubble:after{content:"";display:inline-block;width:2px;height:17px;margin-left:9px;border-radius:2px;background:var(--accent);animation:streamCaret .8s steps(2,end) infinite}
+@keyframes thinkingSurface{0%,100%{background-position:100% 0}50%{background-position:0 0}}
+@keyframes thinkingSpin{to{transform:rotate(360deg)}}
+@keyframes thinkingPulse{0%,100%{filter:brightness(1);transform:scale(1)}50%{filter:brightness(1.25);transform:scale(1.12)}}
+@keyframes thinkingDot{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
+@keyframes streamCaret{50%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.thinking-indicator,.thinking-orb,.thinking-dots i,.message.generating .bubble:after{animation:none!important}}
