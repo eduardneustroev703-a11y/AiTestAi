@@ -89,7 +89,7 @@ function appendMessage(role, content) {
   const copy = document.createElement("button"); copy.type = "button"; copy.textContent = "Копировать"; copy.dataset.messageAction = "copy"; actions.append(copy);
   if (role === "user") {
     const edit = document.createElement("button"); edit.type = "button"; edit.textContent = "Изменить"; edit.dataset.messageAction = "edit"; actions.append(edit);
-  } else if (role === "assistant" && content) {
+  } else if (role === "assistant") {
     const retry = document.createElement("button"); retry.type = "button"; retry.textContent = "Повторить ответ"; retry.dataset.messageAction = "retry"; actions.append(retry);
   }
   row.append(bubble, actions); messages.append(row); return bubble;
@@ -389,7 +389,7 @@ $("#voiceInput").addEventListener("click", () => {
   const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Speech) return toast("Голосовой ввод не поддерживается этим браузером.");
   const recognition = new Speech(); recognition.lang = "ru-RU"; recognition.interimResults = true;
-  let finalText = ""; const button = $("#voiceInput");
+  let finalText = ""; const baseText = input.value; const button = $("#voiceInput");
   button.classList.add("recording"); button.querySelector("span").textContent = "Слушаю…";
   recognition.onresult = event => {
     let interim = "";
@@ -397,7 +397,7 @@ $("#voiceInput").addEventListener("click", () => {
       const transcript = event.results[i][0].transcript;
       if (event.results[i].isFinal) finalText += transcript; else interim += transcript;
     }
-    input.value = (input.value ? input.value + " " : "") + finalText + interim;
+    input.value = baseText + (baseText ? " " : "") + finalText + interim;
     input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight,180) + "px";
   };
   recognition.onerror = () => toast("Не удалось распознать речь. Проверьте разрешение микрофона.");
